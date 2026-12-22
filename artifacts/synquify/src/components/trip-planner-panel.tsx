@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   useSearchLiveStops,
   getSearchLiveStopsQueryKey,
@@ -26,10 +26,13 @@ import {
   type MobileSheetSnap,
 } from "@/components/mobile-bottom-sheet";
 
+export type TripOptimizeMode = "fastest" | "fewest_transfers";
+
 export interface TripPlannerDraft {
   fromInput: string;
   toInput: string;
   departureTime: string;
+  optimizeBy: TripOptimizeMode;
   submitted: { from: string; to: string; time?: string } | null;
 }
 
@@ -83,13 +86,17 @@ export function TripPlannerPanel({
   onMobileSnapChange,
 }: TripPlannerPanelProps) {
   const sourceInputRef = useRef<HTMLInputElement>(null);
-  const { fromInput, toInput, departureTime, submitted } = draft;
+  const { fromInput, toInput, departureTime, optimizeBy, submitted } = draft;
   const setFromInput = (v: string) =>
     onDraftChange((prev) => ({ ...prev, fromInput: v }));
   const setToInput = (v: string) =>
     onDraftChange((prev) => ({ ...prev, toInput: v }));
   const setDepartureTime = (v: string) =>
     onDraftChange((prev) => ({ ...prev, departureTime: v }));
+  const setOptimizeBy = (v: TripOptimizeMode) => {
+    onDraftChange((prev) => ({ ...prev, optimizeBy: v }));
+    onSelectOptionIndex(0);
+  };
   const setSubmitted = (
     v: { from: string; to: string; time?: string } | null,
   ) => onDraftChange((prev) => ({ ...prev, submitted: v }));
@@ -153,11 +160,27 @@ export function TripPlannerPanel({
     },
   });
 
+  const sortedPlan = useMemo<TripPlanResponse | undefined>(() => {
+    const raw = planQuery.data;
+    if (!raw || !Array.isArray(raw.options) || raw.options.length <= 1) return raw;
+    const options = [...raw.options].sort((a, b) => {
+      if (optimizeBy === "fewest_transfers") {
+        if (a.changes !== b.changes) return a.changes - b.changes;
+        if (a.totalMin !== b.totalMin) return a.totalMin - b.totalMin;
+        return a.walkMin - b.walkMin;
+      }
+      if (a.totalMin !== b.totalMin) return a.totalMin - b.totalMin;
+      if (a.changes !== b.changes) return a.changes - b.changes;
+      return a.walkMin - b.walkMin;
+    });
+    return { ...raw, options };
+  }, [planQuery.data, optimizeBy]);
+
   useEffect(() => {
-    if (planQuery.data) {
-      onPlanResolved?.(planQuery.data);
+    if (sortedPlan) {
+      onPlanResolved?.(sortedPlan);
     }
-  }, [planQuery.data]);
+  }, [sortedPlan]);
 
   const applyDepartureTime = (next24h: string) => {
     setDepartureTime(next24h);
@@ -245,7 +268,7 @@ export function TripPlannerPanel({
     }
   };
 
-  const plan = planQuery.data;
+  const plan = sortedPlan;
   const activeOption = plan?.options?.[selectedOptionIndex] ?? plan?.options?.[0];
 
   const mobileHeader = (
@@ -567,6 +590,47 @@ export function TripPlannerPanel({
             )}
           </div>
 
+          {/* Route Optimization Preference */}
+          <div className="rounded-lg border border-foreground/15 bg-foreground/[0.02] p-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold text-foreground">
+                Optimize route for
+              </span>
+              <div
+                className="inline-flex rounded-full border border-foreground/20 bg-background p-0.5"
+                role="group"
+                aria-label="Route optimization preference"
+              >
+                <button
+                  type="button"
+                  onClick={() => setOptimizeBy("fastest")}
+                  data-testid="button-optimize-fastest"
+                  className={cn(
+                    "rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors",
+                    optimizeBy === "fastest"
+                      ? "bg-foreground text-background"
+                      : "text-foreground/70 hover:text-foreground",
+                  )}
+                >
+                  Least time
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOptimizeBy("fewest_transfers")}
+                  data-testid="button-optimize-fewest-transfers"
+                  className={cn(
+                    "rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors",
+                    optimizeBy === "fewest_transfers"
+                      ? "bg-foreground text-background"
+                      : "text-foreground/70 hover:text-foreground",
+                  )}
+                >
+                  Fewest transfers
+                </button>
+              </div>
+            </div>
+          </div>
+
           {isSameStop && (
             <p className="text-[11px] font-medium text-foreground/75" data-testid="trip-same-stop-warning">
               Source and destination bus stops must be different.
@@ -641,7 +705,9 @@ export function TripPlannerPanel({
                           </span>
                           {idx === 0 && (
                             <span className="rounded-full bg-green-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[.06em] text-white">
-                              Fastest
+                              {optimizeBy === "fewest_transfers"
+                                ? "Fewest transfers"
+                                : "Fastest"}
                             </span>
                           )}
                           <span className="rounded-full border border-foreground/20 bg-background px-2 py-0.5 text-[10px] font-semibold text-foreground/80">

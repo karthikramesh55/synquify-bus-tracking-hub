@@ -211,6 +211,7 @@ export default function MapPage() {
     fromInput: "",
     toInput: "",
     departureTime: "",
+    optimizeBy: "fastest",
     submitted: null,
   });
 
@@ -670,7 +671,13 @@ export default function MapPage() {
       setActivePlan(null);
       setSelectedOptionIndex(0);
       setReturnToPlanOptionIndex(null);
-      setTripDraft({ fromInput: "", toInput: "", departureTime: "", submitted: null });
+      setTripDraft({
+        fromInput: "",
+        toInput: "",
+        departureTime: "",
+        optimizeBy: "fastest",
+        submitted: null,
+      });
       setHoveredId(null);
       setHoverAnchor(null);
       setSearchText("");
@@ -1291,7 +1298,13 @@ export default function MapPage() {
     setActivePlan(null);
     setSelectedOptionIndex(0);
     setReturnToPlanOptionIndex(null);
-    setTripDraft({ fromInput: "", toInput: "", departureTime: "", submitted: null });
+    setTripDraft({
+      fromInput: "",
+      toInput: "",
+      departureTime: "",
+      optimizeBy: "fastest",
+      submitted: null,
+    });
     updateUrl(cityId, routeFilter, false);
   };
 
