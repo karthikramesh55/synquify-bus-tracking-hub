@@ -1380,49 +1380,56 @@ export default function MapPage() {
     setSelectedOptionIndex(optionIndex);
     setReturnToPlanOptionIndex(optionIndex);
 
-    const liveMatch = buses.find((b) => b.id === leg.liveBusId);
-    if (liveMatch) {
-      setSelectedId(liveMatch.id);
-      setSelectedBusSnapshot(liveMatch);
-      setMobileSheetSnap("half");
-      if (map.current) {
-        focusPointForViewport(map.current, liveMatch.lat, liveMatch.lng, 15, {
-          animate: true,
-          duration: 0.7,
-          sheetOpen: true,
-        });
-      }
-      return;
-    }
+    const liveMatch =
+      buses.find((b) => b.id === leg.liveBusId) ??
+      leg.liveBuses?.find((b) => b.id === leg.liveBusId) ??
+      buses.find(
+        (b) =>
+          b.vehicleLabel.trim().toUpperCase() ===
+          leg.liveVehicleLabel!.trim().toUpperCase(),
+      );
 
-    if (leg.liveLat != null && leg.liveLng != null) {
-      const synthetic: LiveBus = {
-        id: leg.liveBusId,
-        cityId,
-        route: leg.route,
-        vehicleLabel: leg.liveVehicleLabel,
-        lat: leg.liveLat,
-        lng: leg.liveLng,
-        bearing: null,
-        speedKmh: null,
-        status: "moving",
-        wheelchairAccessible: false,
-        routeTracked: false,
-        track: [{ lat: leg.liveLat, lng: leg.liveLng }],
-        updatedSecondsAgo: 0,
-        timestamp: new Date().toISOString(),
-      };
-      setSelectedId(synthetic.id);
-      setSelectedBusSnapshot(synthetic);
-      setMobileSheetSnap("half");
-      if (map.current) {
-        focusPointForViewport(map.current, leg.liveLat, leg.liveLng, 15, {
-          animate: true,
-          duration: 0.7,
-          sheetOpen: true,
-        });
-      }
-    }
+    const targetBus: LiveBus | null =
+      liveMatch ??
+      (leg.liveLat != null && leg.liveLng != null
+        ? {
+            id: leg.liveBusId,
+            cityId,
+            route: leg.route,
+            vehicleLabel: leg.liveVehicleLabel,
+            lat: leg.liveLat,
+            lng: leg.liveLng,
+            bearing: null,
+            speedKmh: null,
+            status: "moving",
+            wheelchairAccessible: false,
+            routeTracked: false,
+            track: [{ lat: leg.liveLat, lng: leg.liveLng }],
+            updatedSecondsAgo: 0,
+            timestamp: new Date().toISOString(),
+          }
+        : null);
+
+    if (!targetBus) return;
+
+    setSelectedId(targetBus.id);
+    setSelectedBusSnapshot(targetBus);
+    setMobileSheetSnap("half");
+
+    // Wait one animation frame after the panel swap so ResizeObserver's invalidateSize()
+    // cannot abort the camera pan/zoom, and focus the bus's actual current marker position.
+    requestAnimationFrame(() => {
+      const m = map.current;
+      if (!m) return;
+      m.invalidateSize({ animate: false });
+      const liveMk = markersRef.current.get(targetBus.id);
+      const pos = liveMk ? liveMk.getLatLng() : L.latLng(targetBus.lat, targetBus.lng);
+      focusPointForViewport(m, pos.lat, pos.lng, 15, {
+        animate: true,
+        duration: 0.6,
+        sheetOpen: true,
+      });
+    });
   };
 
   const handleBackToTripResults = () => {
