@@ -66,7 +66,7 @@ const PILLARS = [
   },
   {
     icon: Code2,
-    title: "Open-source & free forever",
+    title: "Open-source & free",
     description:
       "No paid plans, no locked features, no pop-up ads. Synquify is built in the open so anyone can inspect how it works, suggest improvements, or help bring more cities onboard.",
   },
@@ -96,7 +96,7 @@ export default function AboutPage() {
         <div className="relative mx-auto w-full max-w-5xl px-4 py-12 sm:px-6 md:py-20">
           <h1 className="rise whitespace-nowrap text-[clamp(1.2rem,5.3vw,3.15rem)] font-extrabold leading-[1.08] tracking-[-0.04em]">
             Know exactly which{" "}
-            <span className="relative inline-block">
+            <span className="relative mx-[0.06em] inline-block">
               <span
                 aria-hidden="true"
                 className="pointer-events-none absolute -inset-x-1.5 inset-y-0.5 rounded-full bg-green-500/35 blur-md"
@@ -363,7 +363,7 @@ export default function AboutPage() {
           <div className="max-w-xl">
             <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[.12em] text-green-400">
               <Heart className="h-3.5 w-3.5 fill-green-400 text-green-400" />
-              Open-Source &amp; Free Forever
+              Open-Source &amp; Free
             </div>
             <h2 className="mt-2 text-2xl font-extrabold tracking-[-0.03em] sm:text-3xl">
               Your bus is probably closer than you think.
