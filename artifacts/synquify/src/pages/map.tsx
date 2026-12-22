@@ -27,12 +27,16 @@ import type {
   TripPlanResponse,
 } from "@workspace/api-client-react";
 import { BusJourneyProgress } from "@/components/bus-journey-progress";
-import { TripPlannerPanel } from "@/components/trip-planner-panel";
+import {
+  TripPlannerPanel,
+  type TripPlannerDraft,
+} from "@/components/trip-planner-panel";
 import {
   MobileBottomSheet,
   type MobileSheetSnap,
 } from "@/components/mobile-bottom-sheet";
 import {
+  ArrowLeft,
   X,
   RefreshCw,
   Pause,
@@ -202,6 +206,13 @@ export default function MapPage() {
   const [selectedStop, setSelectedStop] = useState<LiveStopMatch | null>(null);
   const [activePlan, setActivePlan] = useState<TripPlanResponse | null>(null);
   const [selectedOptionIndex, setSelectedOptionIndex] = useState(0);
+  const [returnToPlanOptionIndex, setReturnToPlanOptionIndex] = useState<number | null>(null);
+  const [tripDraft, setTripDraft] = useState<TripPlannerDraft>({
+    fromInput: "",
+    toInput: "",
+    departureTime: "",
+    submitted: null,
+  });
 
   const activePlanOption = useMemo(() => {
     if (!plannerOpen || !activePlan || activePlan.options.length === 0) return null;
@@ -658,6 +669,8 @@ export default function MapPage() {
       setSelectedStop(null);
       setActivePlan(null);
       setSelectedOptionIndex(0);
+      setReturnToPlanOptionIndex(null);
+      setTripDraft({ fromInput: "", toInput: "", departureTime: "", submitted: null });
       setHoveredId(null);
       setHoverAnchor(null);
       setSearchText("");
@@ -1277,6 +1290,8 @@ export default function MapPage() {
   const closePlanner = () => {
     setActivePlan(null);
     setSelectedOptionIndex(0);
+    setReturnToPlanOptionIndex(null);
+    setTripDraft({ fromInput: "", toInput: "", departureTime: "", submitted: null });
     updateUrl(cityId, routeFilter, false);
   };
 
@@ -1344,15 +1359,29 @@ export default function MapPage() {
     fitPlanOptionBounds(activePlan, index);
   };
 
-  const handleTrackPlanBus = (leg: TripPlanLeg) => {
+  const handleTrackPlanBus = (leg: TripPlanLeg, optionIndex: number) => {
     if (!leg.liveBusId || !leg.liveVehicleLabel || !leg.route) return;
     setSelectedStop(null);
+    setSearchOpen(false);
+    setFiltersOpen(false);
+    setSelectedOptionIndex(optionIndex);
+    setReturnToPlanOptionIndex(optionIndex);
+
     const liveMatch = buses.find((b) => b.id === leg.liveBusId);
     if (liveMatch) {
-      jumpToBus(liveMatch);
+      setSelectedId(liveMatch.id);
+      setSelectedBusSnapshot(liveMatch);
+      setMobileSheetSnap("half");
+      if (map.current) {
+        focusPointForViewport(map.current, liveMatch.lat, liveMatch.lng, 15, {
+          animate: true,
+          duration: 0.7,
+          sheetOpen: true,
+        });
+      }
       return;
     }
-    updateUrl(cityId, leg.route, false);
+
     if (leg.liveLat != null && leg.liveLng != null) {
       const synthetic: LiveBus = {
         id: leg.liveBusId,
@@ -1380,6 +1409,21 @@ export default function MapPage() {
           sheetOpen: true,
         });
       }
+    }
+  };
+
+  const handleBackToTripResults = () => {
+    const targetIdx = returnToPlanOptionIndex ?? selectedOptionIndex;
+    setSelectedId(null);
+    setSelectedBusSnapshot(null);
+    setReturnToPlanOptionIndex(null);
+    setSelectedOptionIndex(targetIdx);
+    setMobileSheetSnap("half");
+    if (!plannerOpen) {
+      updateUrl(cityId, undefined, true);
+    }
+    if (activePlan) {
+      fitPlanOptionBounds(activePlan, targetIdx);
     }
   };
 
@@ -2133,6 +2177,8 @@ export default function MapPage() {
         <TripPlannerPanel
           cityId={cityId}
           cityName={activeCity?.name ?? cityId}
+          draft={tripDraft}
+          onDraftChange={setTripDraft}
           selectedOptionIndex={selectedOptionIndex}
           onSelectOptionIndex={handleSelectPlanOption}
           onPlanResolved={(plan) => {
@@ -2296,7 +2342,14 @@ export default function MapPage() {
         const nextStop = journeyQuery.data?.available
           ? journeyQuery.data.stops.find((s) => s.status === "next")
           : undefined;
+        const canReturnToTripResults = Boolean(
+          activePlan && (returnToPlanOptionIndex != null || plannerOpen),
+        );
         const closeBusDetail = () => {
+          if (canReturnToTripResults) {
+            handleBackToTripResults();
+            return;
+          }
           setSelectedId(null);
           setSelectedBusSnapshot(null);
           if (busParam) {
@@ -2338,7 +2391,15 @@ export default function MapPage() {
               className="flex h-10 w-full items-center justify-center gap-2 rounded-md border border-foreground bg-background text-[13px] font-bold text-foreground transition-colors hover:bg-foreground hover:text-background"
               data-testid="button-close-detail"
             >
-              <X className="h-4 w-4" /> Close
+              {canReturnToTripResults ? (
+                <>
+                  <ArrowLeft className="h-4 w-4" /> Back to route results
+                </>
+              ) : (
+                <>
+                  <X className="h-4 w-4" /> Close
+                </>
+              )}
             </button>
           }
         >
@@ -2346,6 +2407,17 @@ export default function MapPage() {
             className="rise p-4 md:p-5"
             data-testid={`panel-bus-${selected.id}`}
           >
+            {canReturnToTripResults && (
+              <button
+                type="button"
+                onClick={handleBackToTripResults}
+                data-testid="button-back-to-trip-results"
+                className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-foreground/25 bg-foreground/[0.04] px-3 py-1.5 text-[12px] font-bold text-foreground transition-colors hover:border-foreground hover:bg-foreground hover:text-background"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Back to route results
+              </button>
+            )}
             <div className="hidden items-start justify-between gap-2 md:flex">
               <div>
                 <div className="text-[11px] font-semibold uppercase tracking-[.12em] text-muted-foreground">

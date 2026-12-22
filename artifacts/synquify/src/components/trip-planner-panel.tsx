@@ -12,6 +12,7 @@ import type {
 } from "@workspace/api-client-react";
 import {
   ArrowDownUp,
+  ArrowRight,
   Bus,
   Clock,
   Footprints,
@@ -25,22 +26,53 @@ import {
   type MobileSheetSnap,
 } from "@/components/mobile-bottom-sheet";
 
+export interface TripPlannerDraft {
+  fromInput: string;
+  toInput: string;
+  departureTime: string;
+  submitted: { from: string; to: string; time?: string } | null;
+}
+
 interface TripPlannerPanelProps {
   cityId: string;
   cityName: string;
+  draft: TripPlannerDraft;
+  onDraftChange: (updater: (prev: TripPlannerDraft) => TripPlannerDraft) => void;
   selectedOptionIndex: number;
   onSelectOptionIndex: (index: number) => void;
   onPlanResolved?: (plan: TripPlanResponse | null) => void;
-  onTrackLiveBus: (leg: TripPlanLeg) => void;
+  onTrackLiveBus: (leg: TripPlanLeg, optionIndex: number) => void;
   onFilterRoute: (route: string) => void;
   onClose: () => void;
   mobileSnap: MobileSheetSnap;
   onMobileSnapChange: (snap: MobileSheetSnap) => void;
 }
 
+function formatDurationFriendly(totalMin: number): string {
+  const m = Math.max(0, Math.round(totalMin));
+  if (m < 60) return `${m} min`;
+  const hrs = Math.floor(m / 60);
+  const rem = m % 60;
+  return rem === 0 ? `${hrs} hr` : `${hrs} hr ${rem} min`;
+}
+
+function formatTime12h(hhmm: string | undefined | null): string {
+  if (!hhmm) return "";
+  const match = hhmm.trim().match(/^(\d{1,2}):(\d{2})/);
+  if (!match) return hhmm;
+  const h24 = Number(match[1]);
+  const min = match[2];
+  if (!Number.isFinite(h24)) return hhmm;
+  const period = h24 >= 12 ? "PM" : "AM";
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  return `${h12}:${min} ${period}`;
+}
+
 export function TripPlannerPanel({
   cityId,
   cityName,
+  draft,
+  onDraftChange,
   selectedOptionIndex,
   onSelectOptionIndex,
   onPlanResolved,
@@ -51,34 +83,28 @@ export function TripPlannerPanel({
   onMobileSnapChange,
 }: TripPlannerPanelProps) {
   const sourceInputRef = useRef<HTMLInputElement>(null);
-  const [fromInput, setFromInput] = useState("");
-  const [toInput, setToInput] = useState("");
-  const [departureTime, setDepartureTime] = useState("");
-  const [debouncedFrom, setDebouncedFrom] = useState("");
-  const [debouncedTo, setDebouncedTo] = useState("");
-  const [activeField, setActiveField] = useState<"from" | "to" | null>(null);
-  const [submitted, setSubmitted] = useState<{
-    from: string;
-    to: string;
-    time?: string;
-  } | null>(null);
+  const { fromInput, toInput, departureTime, submitted } = draft;
+  const setFromInput = (v: string) =>
+    onDraftChange((prev) => ({ ...prev, fromInput: v }));
+  const setToInput = (v: string) =>
+    onDraftChange((prev) => ({ ...prev, toInput: v }));
+  const setDepartureTime = (v: string) =>
+    onDraftChange((prev) => ({ ...prev, departureTime: v }));
+  const setSubmitted = (
+    v: { from: string; to: string; time?: string } | null,
+  ) => onDraftChange((prev) => ({ ...prev, submitted: v }));
 
-  // Smoothly focus the source stop input on desktop only (avoid popping mobile keyboard over the live map on open)
+  const [debouncedFrom, setDebouncedFrom] = useState(fromInput.trim());
+  const [debouncedTo, setDebouncedTo] = useState(toInput.trim());
+  const [activeField, setActiveField] = useState<"from" | "to" | null>(null);
+
+  // Smoothly focus the source stop input on desktop only when starting fresh
   useEffect(() => {
     if (typeof window !== "undefined" && window.innerWidth < 768) return;
+    if (fromInput || submitted) return;
     const t = setTimeout(() => sourceInputRef.current?.focus(), 120);
     return () => clearTimeout(t);
   }, []);
-
-  // Reset inputs when switching cities
-  useEffect(() => {
-    setFromInput("");
-    setToInput("");
-    setDebouncedFrom("");
-    setDebouncedTo("");
-    setSubmitted(null);
-    onPlanResolved?.(null);
-  }, [cityId]);
 
   useEffect(() => {
     const t = setTimeout(() => setDebouncedFrom(fromInput.trim()), 180);
@@ -583,6 +609,7 @@ export function TripPlannerPanel({
 
                 {plan.options.map((opt, idx) => {
                   const isActiveOption = idx === selectedOptionIndex;
+                  const busLegs = opt.legs.filter((l) => l.kind === "bus" && l.route);
                   return (
                   <div
                     key={`${opt.leave}-${opt.arrive}-${idx}`}
@@ -597,112 +624,170 @@ export function TripPlannerPanel({
                       }
                     }}
                     className={cn(
-                      "cursor-pointer rounded-md border p-3.5 transition-colors",
+                      "cursor-pointer rounded-xl border p-3.5 transition-colors",
                       isActiveOption
                         ? "border-2 border-green-600 bg-green-600/[0.03]"
                         : "border-foreground/15 bg-background hover:border-foreground/45",
                     )}
                   >
+                    {/* Clear, scannable option header */}
                     <div className="flex items-start justify-between gap-2">
-                      <div>
+                      <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="font-mono text-xl font-extrabold leading-none tnum">
-                            {opt.totalMin} min
+                          <span className="font-mono text-lg font-extrabold leading-none tracking-[-0.02em] tnum">
+                            {formatDurationFriendly(opt.totalMin)}
                           </span>
                           {idx === 0 && (
-                            <span className="rounded-sm bg-green-600 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[.08em] text-white">
+                            <span className="rounded-full bg-green-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[.06em] text-white">
                               Fastest
                             </span>
                           )}
-                          <span className="rounded-sm border border-foreground/20 px-1.5 py-0.5 text-[10px] font-semibold">
+                          <span className="rounded-full border border-foreground/20 bg-background px-2 py-0.5 text-[10px] font-semibold text-foreground/80">
                             {opt.changes === 0
-                              ? "Direct"
-                              : `${opt.changes} transfer${opt.changes === 1 ? "" : "s"}`}
+                              ? "Direct bus"
+                              : opt.changes === 1
+                                ? "1 bus change"
+                                : `${opt.changes} bus changes`}
                           </span>
-                          {isActiveOption && (
-                            <span className="text-[10px] font-semibold text-green-700">
-                              · On map
-                            </span>
-                          )}
                         </div>
-                        <div className="mt-1 flex items-center gap-1.5 text-[11px] text-muted-foreground tnum">
-                          <Clock className="h-3 w-3" />
-                          <span>
-                            {opt.leave} → {opt.arrive}
+                        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-muted-foreground tnum">
+                          <span className="inline-flex items-center gap-1 font-medium text-foreground/80">
+                            <Clock className="h-3 w-3 text-muted-foreground" />
+                            Leave {formatTime12h(opt.leave)} · Arrive {formatTime12h(opt.arrive)}
                           </span>
-                          <span>·</span>
-                          <span>{opt.rideMin}m ride</span>
-                          {opt.walkMin > 0 && <span>· {opt.walkMin}m walk</span>}
                         </div>
                       </div>
+                      {isActiveOption && (
+                        <span className="shrink-0 rounded-full bg-green-600/12 px-2 py-0.5 text-[10px] font-bold text-green-700">
+                          Shown on map
+                        </span>
+                      )}
                     </div>
 
-                    {/* Legs */}
-                    <div className="mt-3 space-y-2 border-t border-foreground/10 pt-2.5">
-                      {opt.legs.map((leg, lIdx) =>
-                        leg.kind === "walk" ? (
-                          <div
-                            key={lIdx}
-                            className="flex items-center gap-2 text-[11px] text-muted-foreground"
+                    {/* At-a-glance bus summary chain (e.g. Bus 101E -> Bus 21G) */}
+                    {busLegs.length > 0 && (
+                      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                        {busLegs.map((bl, bIdx) => (
+                          <span
+                            key={`${bl.route}-${bIdx}`}
+                            className="inline-flex items-center gap-1.5"
                           >
-                            <Footprints className="h-3.5 w-3.5 shrink-0" />
-                            <span>
-                              Walk {leg.walkMin ?? 1} min
-                              {leg.walkMeters ? ` (${leg.walkMeters} m)` : ""}
+                            {bIdx > 0 && (
+                              <ArrowRight className="h-3 w-3 text-muted-foreground" />
+                            )}
+                            <span className="inline-flex items-center gap-1 rounded-md bg-foreground px-2 py-0.5 font-mono text-[11px] font-bold text-background">
+                              <Bus className="h-3 w-3" />
+                              Bus {bl.route}
                             </span>
-                          </div>
-                        ) : (
-                          <div
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Numbered Step-by-Step Rider Instructions */}
+                    <ol className="mt-3 space-y-2 border-t border-foreground/10 pt-3">
+                      {opt.legs.map((leg, lIdx) => {
+                        const stepNum = lIdx + 1;
+                        const isTransferBus =
+                          leg.kind === "bus" &&
+                          opt.legs.slice(0, lIdx).some((prev) => prev.kind === "bus");
+
+                        return leg.kind === "walk" ? (
+                          <li
                             key={lIdx}
-                            className="rounded border border-foreground/12 bg-foreground/[0.02] p-2.5"
+                            className="flex items-center gap-2.5 rounded-lg border border-dashed border-foreground/20 bg-foreground/[0.02] px-3 py-2 text-[12px] text-foreground/80"
+                          >
+                            <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-foreground/10 font-mono text-[10px] font-bold text-foreground">
+                              {stepNum}
+                            </span>
+                            <Footprints className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                            <span>
+                              Walk <strong>{leg.walkMin ?? 1} min</strong>
+                              {leg.walkMeters ? ` (${leg.walkMeters} m)` : ""}{" "}
+                              {lIdx > 0 && lIdx < opt.legs.length - 1
+                                ? "to your next bus stop"
+                                : ""}
+                            </span>
+                          </li>
+                        ) : (
+                          <li
+                            key={lIdx}
+                            className="rounded-lg border border-foreground/12 bg-background p-3"
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <span className="inline-flex items-center gap-1.5">
-                                <span className="rounded-sm bg-foreground px-1.5 py-0.5 font-mono text-[12px] font-bold text-background">
-                                  Route {leg.route}
+                              <div className="flex items-center gap-2">
+                                <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-green-600 font-mono text-[10px] font-bold text-white">
+                                  {stepNum}
                                 </span>
-                                {leg.stopsCount != null && (
-                                  <span className="text-[11px] text-muted-foreground tnum">
-                                    {leg.stopsCount} stops
-                                  </span>
-                                )}
-                              </span>
-                              {leg.boardAt && leg.arriveAt && (
-                                <span className="font-mono text-[11px] text-muted-foreground tnum">
-                                  {leg.boardAt}–{leg.arriveAt}
+                                <span className="text-[12.5px] font-extrabold text-foreground">
+                                  {isTransferBus
+                                    ? `Change to Bus ${leg.route}`
+                                    : `Board Bus ${leg.route}`}
+                                </span>
+                              </div>
+                              {leg.boardAt && (
+                                <span className="shrink-0 font-mono text-[11px] font-semibold text-muted-foreground tnum">
+                                  {formatTime12h(leg.boardAt)}
                                 </span>
                               )}
                             </div>
 
                             {leg.boardStop && leg.alightStop && (
-                              <div className="mt-1.5 text-[11px] leading-snug">
-                                <span className="font-semibold">{leg.boardStop}</span>
-                                <span className="mx-1 text-muted-foreground">→</span>
-                                <span className="font-semibold">{leg.alightStop}</span>
+                              <div className="mt-2 ml-7 space-y-1 text-[12px] leading-snug">
+                                <div className="flex items-baseline gap-1.5">
+                                  <span className="w-12 shrink-0 text-[10px] font-bold uppercase tracking-[.06em] text-green-700">
+                                    Get on
+                                  </span>
+                                  <span className="font-semibold text-foreground">
+                                    {leg.boardStop}
+                                  </span>
+                                </div>
+                                <div className="flex items-baseline gap-1.5">
+                                  <span className="w-12 shrink-0 text-[10px] font-bold uppercase tracking-[.06em] text-muted-foreground">
+                                    Get off
+                                  </span>
+                                  <span className="font-semibold text-foreground">
+                                    {leg.alightStop}
+                                  </span>
+                                </div>
+                                {(leg.stopsCount != null || (leg.boardAt && leg.arriveAt)) && (
+                                  <div className="pt-0.5 text-[11px] text-muted-foreground tnum">
+                                    {leg.stopsCount != null
+                                      ? `${leg.stopsCount} stop${leg.stopsCount === 1 ? "" : "s"}`
+                                      : ""}
+                                    {leg.stopsCount != null && leg.arriveAt ? " · " : ""}
+                                    {leg.arriveAt
+                                      ? `Reach by ${formatTime12h(leg.arriveAt)}`
+                                      : ""}
+                                  </div>
+                                )}
                               </div>
                             )}
 
                             {leg.otherRoutes.length > 0 && (
-                              <div className="mt-1 text-[10px] text-muted-foreground">
-                                Also valid: {leg.otherRoutes.join(", ")}
+                              <div className="mt-1.5 ml-7 text-[11px] text-muted-foreground">
+                                You can also take:{" "}
+                                <span className="font-semibold text-foreground/80">
+                                  {leg.otherRoutes.join(", ")}
+                                </span>
                               </div>
                             )}
 
-                            <div className="mt-2 flex flex-wrap gap-1.5">
+                            <div className="mt-2.5 ml-7 flex flex-wrap gap-1.5">
                               {leg.liveVehicleLabel && leg.liveBusId ? (
                                 <button
                                   type="button"
                                   onClick={(e) => {
                                     e.stopPropagation();
-                                    onTrackLiveBus(leg);
+                                    onTrackLiveBus(leg, idx);
                                   }}
                                   data-testid={`button-track-plan-bus-${leg.route}`}
-                                  className="inline-flex items-center gap-1.5 rounded bg-green-600 px-2.5 py-1 text-[11px] font-bold text-white transition-opacity hover:opacity-90"
+                                  className="inline-flex items-center gap-1.5 rounded-md bg-green-600 px-3 py-1.5 text-[11.5px] font-bold text-white transition-opacity hover:opacity-90"
                                 >
-                                  <Bus className="h-3 w-3" />
+                                  <Bus className="h-3.5 w-3.5" />
                                   Track Bus {leg.liveVehicleLabel}
                                   {leg.liveBusesOnRoute > 1 && (
-                                    <span className="opacity-80">
+                                    <span className="opacity-85">
                                       ({leg.liveBusesOnRoute} live)
                                     </span>
                                   )}
@@ -714,17 +799,17 @@ export function TripPlannerPanel({
                                     e.stopPropagation();
                                     onFilterRoute(leg.route!);
                                   }}
-                                  className="inline-flex items-center gap-1.5 rounded border border-foreground px-2.5 py-1 text-[11px] font-semibold hover:bg-foreground hover:text-background"
+                                  className="inline-flex items-center gap-1.5 rounded-md border border-foreground px-3 py-1.5 text-[11.5px] font-semibold hover:bg-foreground hover:text-background"
                                 >
-                                  <Bus className="h-3 w-3" />
-                                  Show Route {leg.route} on map
+                                  <Bus className="h-3.5 w-3.5" />
+                                  Show Bus {leg.route} on map
                                 </button>
                               ) : null}
                             </div>
-                          </div>
-                        ),
-                      )}
-                    </div>
+                          </li>
+                        );
+                      })}
+                    </ol>
                   </div>
                   );
                 })}
