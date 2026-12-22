@@ -16,29 +16,25 @@ export function Wordmark() {
         Synquify
       </span>
       <svg
-        viewBox="0 0 28 20"
+        viewBox="0 0 44 28"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
-        className="h-[19px] w-[26px] shrink-0 text-foreground"
+        className="h-[22px] w-[35px] shrink-0"
         aria-hidden="true"
         data-testid="icon-header-bus"
       >
-        <path
-          d="M3.5 3C2.12 3 1 4.12 1 5.5V14.5C1 15.33 1.67 16 2.5 16H4.1C4.35 14.3 5.81 13 7.58 13C9.35 13 10.81 14.3 11.06 16H17.44C17.69 14.3 19.15 13 20.92 13C22.69 13 24.15 14.3 24.4 16H25.5C26.33 16 27 15.33 27 14.5V10.4C27 9.7 26.82 9.01 26.47 8.4L24.5 4.9C23.95 3.74 22.78 3 21.5 3H3.5Z"
-          fill="currentColor"
-        />
-        <rect x="3.5" y="5.2" width="4.4" height="3.8" rx="0.9" fill="var(--background, #ffffff)" />
-        <rect x="9.3" y="5.2" width="4.4" height="3.8" rx="0.9" fill="var(--background, #ffffff)" />
-        <rect x="15.1" y="5.2" width="4.4" height="3.8" rx="0.9" fill="var(--background, #ffffff)" />
-        <path
-          d="M21 5.2H22.2C22.72 5.2 23.2 5.5 23.43 5.97L24.75 8.55C24.89 8.82 24.69 9.15 24.38 9.15H21V5.2Z"
-          fill="var(--background, #ffffff)"
-        />
-        <rect x="24.2" y="11.4" width="1.9" height="1.4" rx="0.5" fill="var(--background, #ffffff)" />
-        <circle cx="7.58" cy="16.2" r="2.35" fill="currentColor" />
-        <circle cx="7.58" cy="16.2" r="0.9" fill="var(--background, #ffffff)" />
-        <circle cx="20.92" cy="16.2" r="2.35" fill="currentColor" />
-        <circle cx="20.92" cy="16.2" r="0.9" fill="var(--background, #ffffff)" />
+        <rect x="13" y="2" width="14" height="3" rx="1.5" fill="#111111" />
+        <rect x="3" y="4.5" width="38" height="17" rx="5.5" fill="#111111" stroke="#111111" strokeWidth="2" />
+        <rect x="7" y="8" width="6.5" height="6" rx="1.5" fill="#f7f7f5" />
+        <rect x="15.5" y="8" width="6.5" height="6" rx="1.5" fill="#f7f7f5" />
+        <rect x="24" y="8" width="6.5" height="6" rx="1.5" fill="#f7f7f5" />
+        <path d="M32.5 8H36C37.5 8 38.5 9.1 38.5 10.6V14H32.5V8Z" fill="#f7f7f5" />
+        <line x1="6" y1="17.2" x2="38" y2="17.2" stroke="#f7f7f5" strokeWidth="1.2" strokeOpacity="0.45" />
+        <circle cx="38.5" cy="17.2" r="1.4" fill="#ffffff" />
+        <circle cx="12.5" cy="22" r="4.2" fill="#111111" stroke="#f7f7f5" strokeWidth="1.4" />
+        <circle cx="12.5" cy="22" r="1.5" fill="#f7f7f5" />
+        <circle cx="31.5" cy="22" r="4.2" fill="#111111" stroke="#f7f7f5" strokeWidth="1.4" />
+        <circle cx="31.5" cy="22" r="1.5" fill="#f7f7f5" />
       </svg>
     </Link>
   );
