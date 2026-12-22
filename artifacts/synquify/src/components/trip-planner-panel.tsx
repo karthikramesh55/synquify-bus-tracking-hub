@@ -841,9 +841,13 @@ export function TripPlannerPanel({
                                   {stepNum}
                                 </span>
                                 <span className="text-[12.5px] font-extrabold text-foreground">
-                                  {isTransferBus
-                                    ? `Change to Bus ${leg.route}`
-                                    : `Board Bus ${leg.route}`}
+                                  {leg.liveVehicleLabel
+                                    ? isTransferBus
+                                      ? `Change to Bus ${leg.liveVehicleLabel}`
+                                      : `Board Bus ${leg.liveVehicleLabel}`
+                                    : isTransferBus
+                                      ? `Change to Route ${leg.route}`
+                                      : `Board Route ${leg.route}`}
                                 </span>
                               </div>
                               {leg.boardAt && (
