@@ -326,10 +326,21 @@ export default function RoutesPage() {
                   Live buses serving this stop ({stopData.buses.length})
                 </div>
                 <ul className="mt-2 divide-y divide-foreground/10">
-                  {stopData.buses.slice(0, 15).map((b) => (
+                  {stopData.buses.slice(0, 15).map((b) => {
+                    const busHrefParams = new URLSearchParams({
+                      city: cityId,
+                      route: b.route,
+                      bus: b.vehicleLabel,
+                    });
+                    if (b.lat != null && b.lng != null) {
+                      busHrefParams.set("lat", String(b.lat));
+                      busHrefParams.set("lng", String(b.lng));
+                    }
+                    return (
                     <li key={`${b.id}-${b.route}`}>
                       <Link
-                        href={`/?city=${encodeURIComponent(cityId)}&route=${encodeURIComponent(b.route)}`}
+                        href={`/?${busHrefParams.toString()}`}
+                        data-testid={`link-stop-bus-${b.vehicleLabel}`}
                         className="group flex items-center justify-between gap-3 py-2.5 transition-colors hover:bg-foreground hover:px-2 hover:text-background"
                       >
                         <div className="flex min-w-0 items-center gap-2.5">
@@ -366,7 +377,8 @@ export default function RoutesPage() {
                         </span>
                       </Link>
                     </li>
-                  ))}
+                    );
+                  })}
                 </ul>
               </div>
             </div>

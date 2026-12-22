@@ -134,6 +134,9 @@ export default function MapPage() {
   const searchParams = useMemo(() => new URLSearchParams(search), [search]);
   const rawCityParam = (searchParams.get("city") ?? "chennai").toLowerCase().trim();
   const routeFilter = searchParams.get("route")?.trim() || undefined;
+  const busParam = searchParams.get("bus")?.trim() || undefined;
+  const busParamLat = searchParams.get("lat") != null ? Number(searchParams.get("lat")) : NaN;
+  const busParamLng = searchParams.get("lng") != null ? Number(searchParams.get("lng")) : NaN;
   const plannerOpen = searchParams.get("plan") === "1";
 
   const citiesQuery = useListLiveCities({
@@ -379,6 +382,23 @@ export default function MapPage() {
   });
   const lastCityRef = useRef<string | null>(null);
   const autoFitRouteKeyRef = useRef<string | null>(null);
+  const handledBusParamKeyRef = useRef<string | null>(null);
+
+  // Fallback city-wide vehicle lookup when deep-linking a specific ?bus= (handles hashed route IDs)
+  const deepLinkBusParams = useMemo(
+    () => ({
+      city: cityId,
+      q: busParam ?? "",
+    }),
+    [cityId, busParam],
+  );
+  const deepLinkBusQuery = useListLiveBuses(deepLinkBusParams, {
+    query: {
+      queryKey: getListLiveBusesQueryKey(deepLinkBusParams),
+      enabled: cityReady && Boolean(busParam),
+      refetchInterval: LIVE_REFRESH_MS,
+    },
+  });
 
   const selectedIdRef = useRef(selectedId);
   selectedIdRef.current = selectedId;
@@ -448,6 +468,21 @@ export default function MapPage() {
       return status ? list.filter((b) => b.status === status) : list;
     }
 
+    if (busParam && deepLinkBusQuery.data?.buses?.length) {
+      const byId = new Map<string, LiveBus>();
+      for (const b of feedBuses) byId.set(b.id, b);
+      const normTarget = busParam.trim().toUpperCase();
+      for (const b of deepLinkBusQuery.data.buses) {
+        if (
+          b.vehicleLabel.trim().toUpperCase() === normTarget ||
+          b.id.trim().toUpperCase() === normTarget
+        ) {
+          byId.set(b.id, b);
+        }
+      }
+      return Array.from(byId.values());
+    }
+
     return feedBuses;
   }, [
     hasActiveSelection,
@@ -456,6 +491,8 @@ export default function MapPage() {
     activePlanOption,
     selectedStop,
     stopBusesQuery.data?.buses,
+    busParam,
+    deepLinkBusQuery.data?.buses,
     cityId,
     status,
   ]);
@@ -592,10 +629,100 @@ export default function MapPage() {
     }
   }, [cityId, citiesQuery.data]);
 
+  // Auto-select & focus a deep-linked bus (e.g. clicked under "Live buses serving this stop" on /routes)
+  useEffect(() => {
+    if (!busParam || !cityReady) {
+      if (!busParam) handledBusParamKeyRef.current = null;
+      return;
+    }
+
+    const normTarget = busParam.trim().toUpperCase();
+    const candidates = [
+      ...(busesQuery.data?.buses ?? []),
+      ...(deepLinkBusQuery.data?.buses ?? []),
+    ];
+    const liveMatch = candidates.find(
+      (b) =>
+        b.cityId === cityId &&
+        (b.vehicleLabel.trim().toUpperCase() === normTarget ||
+          b.id.trim().toUpperCase() === normTarget ||
+          b.id.trim().toUpperCase() === `${cityId.toUpperCase()}:${normTarget}`),
+    );
+
+    const key = `${cityId}:${normTarget}`;
+
+    if (liveMatch) {
+      const upgradedFromSynthetic =
+        selectedId === `synthetic:${cityId}:${normTarget}` ||
+        selectedBusSnapshot?.id === `synthetic:${cityId}:${normTarget}`;
+      if (handledBusParamKeyRef.current !== `${key}:live` || upgradedFromSynthetic) {
+        handledBusParamKeyRef.current = `${key}:live`;
+        setSelectedStop(null);
+        setActivePlan(null);
+        setSelectedId(liveMatch.id);
+        setSelectedBusSnapshot(liveMatch);
+        setSearchText(liveMatch.route);
+        if (map.current) {
+          map.current.setView([liveMatch.lat, liveMatch.lng], 15, { animate: true });
+        }
+      }
+      return;
+    }
+
+    // Immediate fallback snapshot from URL lat/lng while live feed resolves (or if bus just missed a ping)
+    if (
+      handledBusParamKeyRef.current !== `${key}:synthetic` &&
+      handledBusParamKeyRef.current !== `${key}:live` &&
+      Number.isFinite(busParamLat) &&
+      Number.isFinite(busParamLng) &&
+      busParamLat >= 5 &&
+      busParamLat <= 38 &&
+      busParamLng >= 67 &&
+      busParamLng <= 98
+    ) {
+      handledBusParamKeyRef.current = `${key}:synthetic`;
+      const synthetic: LiveBus = {
+        id: `synthetic:${cityId}:${normTarget}`,
+        cityId,
+        route: routeFilter || busParam,
+        vehicleLabel: busParam,
+        lat: busParamLat,
+        lng: busParamLng,
+        bearing: null,
+        speedKmh: null,
+        status: "moving",
+        wheelchairAccessible: false,
+        routeTracked: false,
+        track: [{ lat: busParamLat, lng: busParamLng }],
+        updatedSecondsAgo: 0,
+        timestamp: new Date().toISOString(),
+      };
+      setSelectedStop(null);
+      setActivePlan(null);
+      setSelectedId(synthetic.id);
+      setSelectedBusSnapshot(synthetic);
+      if (routeFilter) setSearchText(routeFilter);
+      if (map.current) {
+        map.current.setView([busParamLat, busParamLng], 15, { animate: false });
+      }
+    }
+  }, [
+    busParam,
+    busParamLat,
+    busParamLng,
+    cityId,
+    cityReady,
+    routeFilter,
+    busesQuery.data?.buses,
+    deepLinkBusQuery.data?.buses,
+    selectedId,
+    selectedBusSnapshot?.id,
+  ]);
+
   // When arriving on a route filter (e.g. from /routes), frame its live buses in view once loaded
   useEffect(() => {
     const m = map.current;
-    if (!m || !routeFilter || activePlan || selectedStop) {
+    if (!m || !routeFilter || busParam || activePlan || selectedStop) {
       if (!routeFilter) autoFitRouteKeyRef.current = null;
       return;
     }
@@ -2241,6 +2368,10 @@ export default function MapPage() {
               onClick={() => {
                 setSelectedId(null);
                 setSelectedBusSnapshot(null);
+                if (busParam) {
+                  handledBusParamKeyRef.current = null;
+                  updateUrl(cityId, routeFilter, false);
+                }
               }}
               className="flex h-10 w-full items-center justify-center gap-2 rounded-md border border-foreground bg-background text-[13px] font-bold text-foreground transition-colors hover:bg-foreground hover:text-background"
               data-testid="button-close-detail"
