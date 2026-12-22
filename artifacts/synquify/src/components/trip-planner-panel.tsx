@@ -97,6 +97,8 @@ export function TripPlannerPanel({
   const [debouncedFrom, setDebouncedFrom] = useState(fromInput.trim());
   const [debouncedTo, setDebouncedTo] = useState(toInput.trim());
   const [activeField, setActiveField] = useState<"from" | "to" | null>(null);
+  const [noLiveAlertKey, setNoLiveAlertKey] = useState<string | null>(null);
+  const noLiveNoteRefs = useRef<Record<string, HTMLParagraphElement | null>>({});
 
   // Smoothly focus the source stop input on desktop only when starting fresh
   useEffect(() => {
@@ -836,24 +838,51 @@ export function TripPlannerPanel({
                                     </span>
                                   )}
                                 </button>
-                              ) : leg.route ? (
-                                <div className="flex flex-wrap items-center gap-2">
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      onFilterRoute(leg.route!);
-                                    }}
-                                    className="inline-flex items-center gap-1.5 rounded-md border border-foreground px-3 py-1.5 text-[11.5px] font-semibold hover:bg-foreground hover:text-background"
-                                  >
-                                    <Bus className="h-3.5 w-3.5" />
-                                    Show Bus {leg.route} on map
-                                  </button>
-                                  <span className="text-[10.5px] text-muted-foreground">
-                                    No live GPS bus right now
-                                  </span>
-                                </div>
-                              ) : null}
+                              ) : leg.route ? (() => {
+                                const alertKey = `${idx}-${lIdx}`;
+                                const isGlowing = noLiveAlertKey === alertKey;
+                                return (
+                                  <div className="flex flex-col items-start gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setNoLiveAlertKey(alertKey);
+                                        requestAnimationFrame(() => {
+                                          const el = noLiveNoteRefs.current[alertKey];
+                                          if (el) {
+                                            el.focus({ preventScroll: false });
+                                            el.scrollIntoView({
+                                              behavior: "smooth",
+                                              block: "nearest",
+                                            });
+                                          }
+                                        });
+                                      }}
+                                      className="inline-flex items-center gap-1.5 rounded-md border border-foreground px-3 py-1.5 text-[11.5px] font-semibold hover:bg-foreground hover:text-background"
+                                    >
+                                      <Bus className="h-3.5 w-3.5" />
+                                      Show Bus {leg.route} on map
+                                    </button>
+                                    <p
+                                      ref={(el) => {
+                                        noLiveNoteRefs.current[alertKey] = el;
+                                      }}
+                                      tabIndex={-1}
+                                      role="status"
+                                      aria-live="polite"
+                                      className={cn(
+                                        "rounded px-1.5 py-0.5 text-[11px] outline-none transition-all duration-300",
+                                        isGlowing
+                                          ? "bg-red-50 font-bold text-red-600 ring-1 ring-red-400 shadow-[0_0_12px_rgba(220,38,38,0.45)]"
+                                          : "text-muted-foreground",
+                                      )}
+                                    >
+                                      No live GPS bus right now
+                                    </p>
+                                  </div>
+                                );
+                              })() : null}
                             </div>
                           </li>
                         );
