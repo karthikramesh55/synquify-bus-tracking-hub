@@ -91,14 +91,20 @@ router.get("/live/buses", async (req: Request, res: Response) => {
 
     let filtered: NormalizedLiveBus[] = feed.buses;
     if (route) {
-      const targets = new Set(
-        route
-          .split(",")
-          .map((r) => r.trim().toLowerCase())
-          .filter(Boolean),
-      );
+      const normRoute = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
+      const compactRoute = (s: string) => s.trim().toLowerCase().replace(/\s+/g, "");
+      const rawTargets = route
+        .split(",")
+        .map((r) => r.trim())
+        .filter(Boolean);
+      const targets = new Set(rawTargets.map(normRoute));
+      const compactTargets = new Set(rawTargets.map(compactRoute));
       if (targets.size > 0) {
-        filtered = filtered.filter((b) => targets.has(b.route.toLowerCase()));
+        filtered = filtered.filter(
+          (b) =>
+            targets.has(normRoute(b.route)) ||
+            compactTargets.has(compactRoute(b.route)),
+        );
       }
     }
     if (searchTerm) {

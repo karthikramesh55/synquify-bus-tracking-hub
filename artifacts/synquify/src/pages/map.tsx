@@ -2104,21 +2104,61 @@ export default function MapPage() {
               onFocusStop={handleFocusStop}
             />
 
-            {routeFilter !== selected.route && (
-              <div className="mt-4 flex gap-2">
-                <button
-                  onClick={() => updateUrl(cityId, selected.route)}
-                  className="flex h-10 flex-1 items-center justify-center rounded-md bg-foreground text-[13px] font-bold text-background transition-opacity hover:opacity-90"
-                  data-testid="button-filter-this-route"
-                >
-                  Track all Route{" "}
-                  {journeyQuery.data?.available
-                    ? journeyQuery.data.resolvedRoute
-                    : selected.route}{" "}
-                  buses
-                </button>
-              </div>
-            )}
+            {(() => {
+              const norm = (v: string | undefined | null) =>
+                (v ?? "").trim().toLowerCase().replace(/\s+/g, "");
+              const resolved = journeyQuery.data?.available
+                ? journeyQuery.data.resolvedRoute?.trim()
+                : undefined;
+              const feedHasResolved = Boolean(
+                resolved &&
+                  (routesQuery.data ?? []).some(
+                    (r) => norm(r.route) === norm(resolved),
+                  ),
+              );
+              const targetRoute = (
+                feedHasResolved ? resolved : selected.route
+              )?.trim();
+              const displayRoute = resolved || targetRoute;
+              const isRealRoute =
+                Boolean(targetRoute) &&
+                norm(targetRoute) !== "bus" &&
+                norm(targetRoute) !== norm(selected.vehicleLabel);
+              const alreadyTrackingRoute =
+                !activePlan &&
+                !selectedStop &&
+                !status &&
+                Boolean(routeFilter) &&
+                (norm(routeFilter) === norm(targetRoute) ||
+                  (Boolean(resolved) && norm(routeFilter) === norm(resolved)));
+
+              if (!isRealRoute || !targetRoute || alreadyTrackingRoute) {
+                return null;
+              }
+
+              return (
+                <div className="mt-4 flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActivePlan(null);
+                      setSelectedOptionIndex(0);
+                      setSelectedStop(null);
+                      setStatus(undefined);
+                      setSearchOpen(false);
+                      setFiltersOpen(false);
+                      setSearchText(displayRoute || targetRoute);
+                      autoFitRouteKeyRef.current = null;
+                      updateUrl(cityId, targetRoute, false);
+                    }}
+                    className="flex h-10 flex-1 items-center justify-center rounded-md bg-foreground text-[13px] font-bold text-background transition-opacity hover:opacity-90"
+                    data-testid="button-filter-this-route"
+                  >
+                    Track all Route {displayRoute} buses
+                  </button>
+                </div>
+              );
+            })()}
 
             <p className="mt-3 text-[11px] text-muted-foreground">
               Live stops and route progress via Reclaim City GTFS. No user
