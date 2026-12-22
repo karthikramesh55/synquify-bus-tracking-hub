@@ -896,23 +896,27 @@ export function TripPlannerPanel({
 
                             <div className="mt-2.5 ml-7 flex flex-wrap gap-1.5">
                               {leg.liveVehicleLabel && leg.liveBusId ? (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    onTrackLiveBus(leg, idx);
-                                  }}
-                                  data-testid={`button-track-plan-bus-${leg.route}`}
-                                  className="inline-flex items-center gap-1.5 rounded-md bg-green-600 px-3 py-1.5 text-[11.5px] font-bold text-white transition-opacity hover:opacity-90"
-                                >
-                                  <Bus className="h-3.5 w-3.5" />
-                                  Track Bus {leg.liveVehicleLabel}
-                                  {leg.liveBusesOnRoute > 1 && (
-                                    <span className="opacity-85">
-                                      ({leg.liveBusesOnRoute} live)
+                                <div className="flex flex-col items-start gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      onTrackLiveBus(leg, idx);
+                                    }}
+                                    data-testid={`button-track-plan-bus-${leg.route}`}
+                                    className="inline-flex items-center gap-1.5 rounded-md bg-green-600 px-3 py-1.5 text-[11.5px] font-bold text-white transition-opacity hover:opacity-90"
+                                  >
+                                    <Bus className="h-3.5 w-3.5" />
+                                    Track Bus {leg.liveVehicleLabel}
+                                  </button>
+                                  {leg.liveBusesOnRoute > 0 && leg.route && (
+                                    <span className="text-[11px] text-muted-foreground tnum">
+                                      {leg.liveBusesOnRoute}{" "}
+                                      {leg.liveBusesOnRoute === 1 ? "bus" : "buses"} currently
+                                      running on Route {leg.route}
                                     </span>
                                   )}
-                                </button>
+                                </div>
                               ) : leg.route ? (() => {
                                 const alertKey = `${idx}-${lIdx}`;
                                 const isGlowing = noLiveAlertKey === alertKey;
