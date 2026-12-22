@@ -99,9 +99,9 @@ export default function AboutPage() {
             <span className="relative inline-block">
               <span
                 aria-hidden="true"
-                className="sq-rainbow-bg pointer-events-none absolute -inset-x-1 inset-y-1 rounded-full opacity-45 blur-md"
+                className="pointer-events-none absolute -inset-x-1.5 inset-y-0.5 rounded-full bg-green-500/35 blur-md"
               />
-              <span className="sq-rainbow-bg relative bg-clip-text text-transparent">
+              <span className="relative text-green-400 drop-shadow-[0_0_14px_rgba(74,222,128,0.75)]">
                 bus
               </span>
             </span>{" "}
