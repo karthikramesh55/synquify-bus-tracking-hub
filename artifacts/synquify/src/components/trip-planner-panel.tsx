@@ -162,8 +162,17 @@ export function TripPlannerPanel({
 
   const sortedPlan = useMemo<TripPlanResponse | undefined>(() => {
     const raw = planQuery.data;
-    if (!raw || !Array.isArray(raw.options) || raw.options.length <= 1) return raw;
-    const options = [...raw.options].sort((a, b) => {
+    if (!raw || !Array.isArray(raw.options)) return raw;
+
+    // Exclude any transfer option where any bus leg has no live GPS bus right now
+    const eligibleOptions = raw.options.filter((opt) => {
+      const busLegs = opt.legs.filter((l) => l.kind === "bus");
+      const isTransfer = opt.changes > 0 || busLegs.length > 1;
+      if (!isTransfer) return true;
+      return busLegs.every((l) => Boolean(l.liveVehicleLabel && l.liveBusId));
+    });
+
+    const options = [...eligibleOptions].sort((a, b) => {
       if (optimizeBy === "fewest_transfers") {
         if (a.changes !== b.changes) return a.changes - b.changes;
         if (a.totalMin !== b.totalMin) return a.totalMin - b.totalMin;
@@ -957,6 +966,11 @@ export function TripPlannerPanel({
                   </div>
                   );
                 })}
+              </div>
+            ) : plan ? (
+              <div className="rounded-md border border-foreground/20 p-3 text-[12px] text-muted-foreground">
+                No routes currently have live GPS buses running on all transfer
+                legs. Try another departure time or a nearby stop.
               </div>
             ) : null}
           </div>
