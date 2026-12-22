@@ -4,9 +4,9 @@ import { Menu, Navigation, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const NAV = [
+  { href: "/about", label: "About" },
   { href: "/", label: "Live" },
   { href: "/routes", label: "Routes" },
-  { href: "/privacy", label: "Privacy" },
 ];
 
 export function Wordmark() {

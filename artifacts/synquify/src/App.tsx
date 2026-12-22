@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import MapPage from "@/pages/map";
 import { Shell } from "@/components/shell";
 import {
+  Redirect,
   Route,
   Switch,
   useLocation,
@@ -14,7 +15,7 @@ import {
 
 // Route-level code splitting keeps the initial live map bundle lightweight
 const RoutesPage = lazy(() => import("@/pages/routes"));
-const PrivacyPage = lazy(() => import("@/pages/privacy"));
+const AboutPage = lazy(() => import("@/pages/about"));
 const NotFound = lazy(() => import("@/pages/not-found"));
 
 const queryClient = new QueryClient({
@@ -44,7 +45,8 @@ function Router() {
         <Switch>
           <Route path="/" component={MapPage} />
           <Route path="/routes" component={RoutesPage} />
-          <Route path="/privacy" component={PrivacyPage} />
+          <Route path="/about" component={AboutPage} />
+          <Route path="/privacy">{() => <Redirect to="/about" />}</Route>
           <Route component={NotFound} />
         </Switch>
       </Suspense>
