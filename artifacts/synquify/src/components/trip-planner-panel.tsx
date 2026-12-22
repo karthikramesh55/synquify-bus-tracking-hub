@@ -688,28 +688,72 @@ export function TripPlannerPanel({
                     <ol className="mt-3 space-y-2 border-t border-foreground/10 pt-3">
                       {opt.legs.map((leg, lIdx) => {
                         const stepNum = lIdx + 1;
+                        const prevLeg = lIdx > 0 ? opt.legs[lIdx - 1] : undefined;
+                        const nextLeg =
+                          lIdx + 1 < opt.legs.length ? opt.legs[lIdx + 1] : undefined;
                         const isTransferBus =
                           leg.kind === "bus" &&
                           opt.legs.slice(0, lIdx).some((prev) => prev.kind === "bus");
 
-                        return leg.kind === "walk" ? (
-                          <li
-                            key={lIdx}
-                            className="flex items-center gap-2.5 rounded-lg border border-dashed border-foreground/20 bg-foreground/[0.02] px-3 py-2 text-[12px] text-foreground/80"
-                          >
-                            <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-foreground/10 font-mono text-[10px] font-bold text-foreground">
-                              {stepNum}
-                            </span>
-                            <Footprints className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                            <span>
-                              Walk <strong>{leg.walkMin ?? 1} min</strong>
-                              {leg.walkMeters ? ` (${leg.walkMeters} m)` : ""}{" "}
-                              {lIdx > 0 && lIdx < opt.legs.length - 1
-                                ? "to your next bus stop"
-                                : ""}
-                            </span>
-                          </li>
-                        ) : (
+                        if (leg.kind === "walk") {
+                          const walkFrom =
+                            prevLeg?.alightStop || plan.from?.name || submitted?.from || "";
+                          const walkTo =
+                            nextLeg?.boardStop || plan.to?.name || submitted?.to || "";
+                          const sameName =
+                            walkFrom &&
+                            walkTo &&
+                            walkFrom.trim().toLowerCase() === walkTo.trim().toLowerCase();
+
+                          return (
+                            <li
+                              key={lIdx}
+                              className="flex items-start gap-2.5 rounded-lg border border-dashed border-foreground/20 bg-foreground/[0.02] px-3 py-2 text-[12px] text-foreground/80"
+                            >
+                              <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-foreground/10 font-mono text-[10px] font-bold text-foreground">
+                                {stepNum}
+                              </span>
+                              <Footprints className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                              <div className="min-w-0 leading-snug">
+                                <div>
+                                  Walk <strong>{leg.walkMin ?? 1} min</strong>
+                                  {leg.walkMeters ? ` (${leg.walkMeters} m)` : ""}
+                                </div>
+                                {sameName ? (
+                                  <div className="mt-0.5 text-[11px] text-muted-foreground">
+                                    Cross to{" "}
+                                    <span className="font-semibold text-foreground/80">
+                                      {walkTo}
+                                    </span>{" "}
+                                    {nextLeg?.route
+                                      ? `bus stop for Bus ${nextLeg.route}`
+                                      : "stop"}
+                                  </div>
+                                ) : walkFrom && walkTo ? (
+                                  <div className="mt-0.5 text-[11px] text-muted-foreground">
+                                    From{" "}
+                                    <span className="font-semibold text-foreground/80">
+                                      {walkFrom}
+                                    </span>{" "}
+                                    →{" "}
+                                    <span className="font-semibold text-foreground/80">
+                                      {walkTo}
+                                    </span>
+                                  </div>
+                                ) : walkTo ? (
+                                  <div className="mt-0.5 text-[11px] text-muted-foreground">
+                                    To{" "}
+                                    <span className="font-semibold text-foreground/80">
+                                      {walkTo}
+                                    </span>
+                                  </div>
+                                ) : null}
+                              </div>
+                            </li>
+                          );
+                        }
+
+                        return (
                           <li
                             key={lIdx}
                             className="rounded-lg border border-foreground/12 bg-background p-3"
@@ -793,17 +837,22 @@ export function TripPlannerPanel({
                                   )}
                                 </button>
                               ) : leg.route ? (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    onFilterRoute(leg.route!);
-                                  }}
-                                  className="inline-flex items-center gap-1.5 rounded-md border border-foreground px-3 py-1.5 text-[11.5px] font-semibold hover:bg-foreground hover:text-background"
-                                >
-                                  <Bus className="h-3.5 w-3.5" />
-                                  Show Bus {leg.route} on map
-                                </button>
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      onFilterRoute(leg.route!);
+                                    }}
+                                    className="inline-flex items-center gap-1.5 rounded-md border border-foreground px-3 py-1.5 text-[11.5px] font-semibold hover:bg-foreground hover:text-background"
+                                  >
+                                    <Bus className="h-3.5 w-3.5" />
+                                    Show Bus {leg.route} on map
+                                  </button>
+                                  <span className="text-[10.5px] text-muted-foreground">
+                                    No live GPS bus right now
+                                  </span>
+                                </div>
                               ) : null}
                             </div>
                           </li>
