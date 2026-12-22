@@ -1,6 +1,6 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useSearch } from "wouter";
-import { Navigation } from "lucide-react";
+import { Menu, Navigation, X } from "lucide-react";
 import {
   useListLiveCities,
   getListLiveCitiesQueryKey,
@@ -49,13 +49,38 @@ export function Shell({ children }: { children: ReactNode }) {
   const search = useSearch();
   const params = new URLSearchParams(search);
   const plannerActive = loc === "/" && params.get("plan") === "1";
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   const citiesQuery = useListLiveCities({
     query: { queryKey: getListLiveCitiesQueryKey() },
   });
   const cityCount = citiesQuery.data?.length ?? 6;
 
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [loc]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [menuOpen]);
+
   const handleTogglePlanner = () => {
+    setMenuOpen(false);
     const next = new URLSearchParams(search);
     if (plannerActive) {
       next.delete("plan");
@@ -70,7 +95,7 @@ export function Shell({ children }: { children: ReactNode }) {
     <div className="flex min-h-[100dvh] flex-col">
       <header className="sticky top-0 z-[1000] flex h-14 items-center justify-between gap-2 border-b border-foreground/10 bg-background/90 px-4 backdrop-blur-md md:px-6">
         <Wordmark />
-        <div className="flex shrink-0 items-center gap-2.5">
+        <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
             onClick={handleTogglePlanner}
@@ -86,26 +111,57 @@ export function Shell({ children }: { children: ReactNode }) {
             <span className="whitespace-nowrap">Find your optimal bus route</span>
           </button>
 
-          <nav className="flex items-center overflow-x-auto rounded-full border border-foreground/15 p-0.5 [scrollbar-width:none]">
-            {NAV.map((n) => {
-              const active = loc === n.href;
-              return (
-                <Link
-                  key={n.href}
-                  href={n.href}
-                  data-testid={`link-nav-${n.label.toLowerCase()}`}
-                  className={cn(
-                    "shrink-0 rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors duration-200",
-                    active
-                      ? "bg-foreground text-background"
-                      : "text-foreground/60 hover:text-foreground",
-                  )}
-                >
-                  {n.label}
-                </Link>
-              );
-            })}
-          </nav>
+          <div ref={menuRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setMenuOpen((o) => !o)}
+              aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+              aria-expanded={menuOpen}
+              aria-haspopup="menu"
+              data-testid="button-header-menu"
+              className={cn(
+                "grid h-9 w-9 place-items-center rounded-full border transition-colors",
+                menuOpen
+                  ? "border-foreground bg-foreground text-background"
+                  : "border-foreground/20 bg-background text-foreground hover:border-foreground",
+              )}
+            >
+              {menuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            </button>
+
+            {menuOpen && (
+              <nav
+                role="menu"
+                aria-label="Primary navigation"
+                data-testid="header-nav-dropdown"
+                className="absolute right-0 top-[calc(100%+8px)] z-[1100] w-44 overflow-hidden rounded-xl border border-foreground/15 bg-background/95 p-1.5 shadow-[0_14px_34px_-12px_rgba(0,0,0,0.28)] backdrop-blur-md"
+              >
+                {NAV.map((n) => {
+                  const active = loc === n.href;
+                  return (
+                    <Link
+                      key={n.href}
+                      href={n.href}
+                      role="menuitem"
+                      onClick={() => setMenuOpen(false)}
+                      data-testid={`link-nav-${n.label.toLowerCase()}`}
+                      className={cn(
+                        "flex items-center justify-between rounded-lg px-3 py-2 text-[13px] font-semibold transition-colors",
+                        active
+                          ? "bg-foreground text-background"
+                          : "text-foreground/80 hover:bg-foreground/[0.06] hover:text-foreground",
+                      )}
+                    >
+                      <span>{n.label}</span>
+                      {active && (
+                        <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                      )}
+                    </Link>
+                  );
+                })}
+              </nav>
+            )}
+          </div>
         </div>
       </header>
       <main className="flex flex-1 flex-col">{children}</main>
