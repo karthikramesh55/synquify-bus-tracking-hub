@@ -271,11 +271,6 @@ export function TripPlannerPanel({
                         <MapPin className="h-3 w-3 shrink-0" />
                         <span className="truncate">{st.name}</span>
                       </span>
-                      {st.tripsADay > 0 && (
-                        <span className="shrink-0 text-[10px] opacity-60 tnum">
-                          {st.tripsADay}/d
-                        </span>
-                      )}
                     </button>
                   ))}
                 </div>
@@ -344,11 +339,6 @@ export function TripPlannerPanel({
                         <MapPin className="h-3 w-3 shrink-0" />
                         <span className="truncate">{st.name}</span>
                       </span>
-                      {st.tripsADay > 0 && (
-                        <span className="shrink-0 text-[10px] opacity-60 tnum">
-                          {st.tripsADay}/d
-                        </span>
-                      )}
                     </button>
                   ))}
                 </div>

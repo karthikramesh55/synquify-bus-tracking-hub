@@ -1498,11 +1498,6 @@ export default function MapPage() {
                                 <MapPin className="h-3.5 w-3.5 shrink-0" />
                                 <span className="truncate">{st.name}</span>
                               </span>
-                              {st.tripsADay > 0 && (
-                                <span className="shrink-0 text-[10px] opacity-65 tnum">
-                                  {st.tripsADay}/day
-                                </span>
-                              )}
                             </button>
                           ))}
                         </div>

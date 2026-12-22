@@ -217,9 +217,6 @@ export default function RoutesPage() {
                 >
                   <MapPin className="h-3.5 w-3.5 shrink-0" />
                   <span>{st.name}</span>
-                  {st.tripsADay > 0 && (
-                    <span className="opacity-60 tnum">· {st.tripsADay}/day</span>
-                  )}
                 </button>
               ))}
             </div>
