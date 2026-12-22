@@ -1592,7 +1592,7 @@ export default function MapPage() {
         {hoverAnchor && hoverCardStyle && (
           <div
             style={hoverCardStyle}
-            className="pointer-events-none absolute z-[900] w-[272px] rounded-md border border-foreground bg-background/98 p-3.5 text-foreground shadow-[0_18px_40px_-14px_rgba(0,0,0,.38)] backdrop-blur-sm"
+            className="pointer-events-auto absolute z-[900] w-[272px] rounded-md border border-foreground bg-background/98 p-3.5 text-foreground shadow-[0_18px_40px_-14px_rgba(0,0,0,.38)] backdrop-blur-sm"
             data-testid="bus-hover-card"
           >
             <div className="flex items-start justify-between gap-2">
@@ -1611,16 +1611,31 @@ export default function MapPage() {
                   </div>
                 </div>
               </div>
-              <span
-                className={cn(
-                  "shrink-0 rounded-sm px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[.08em]",
-                  hoverAnchor.bus.status === "stopped"
-                    ? "border border-foreground bg-background text-foreground"
-                    : "bg-foreground text-background",
-                )}
-              >
-                {LIVE_STATUS_LABEL[hoverAnchor.bus.status]}
-              </span>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <span
+                  className={cn(
+                    "shrink-0 rounded-sm px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[.08em]",
+                    hoverAnchor.bus.status === "stopped"
+                      ? "border border-foreground bg-background text-foreground"
+                      : "bg-foreground text-background",
+                  )}
+                >
+                  {LIVE_STATUS_LABEL[hoverAnchor.bus.status]}
+                </span>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setHoveredId(null);
+                    setHoverAnchor(null);
+                  }}
+                  aria-label="Close bus preview"
+                  data-testid="button-close-hover-card"
+                  className="grid h-5 w-5 place-items-center rounded-full border border-foreground/20 text-foreground/75 transition-colors hover:border-foreground hover:bg-foreground hover:text-background"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
             </div>
 
             <div className="mt-3 grid grid-cols-2 gap-2 border-t border-foreground/10 pt-2.5 text-[11px]">
