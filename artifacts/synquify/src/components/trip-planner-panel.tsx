@@ -754,7 +754,7 @@ export function TripPlannerPanel({
                             )}
                             <span className="inline-flex items-center gap-1 rounded-md bg-foreground px-2 py-0.5 font-mono text-[11px] font-bold text-background">
                               <Bus className="h-3 w-3" />
-                              Bus {bl.route}
+                              Route {bl.route}
                             </span>
                           </span>
                         ))}
@@ -803,7 +803,7 @@ export function TripPlannerPanel({
                                       {walkTo}
                                     </span>{" "}
                                     {nextLeg?.route
-                                      ? `bus stop for Bus ${nextLeg.route}`
+                                      ? `bus stop for Route ${nextLeg.route}`
                                       : "stop"}
                                   </div>
                                 ) : walkFrom && walkTo ? (
@@ -842,8 +842,8 @@ export function TripPlannerPanel({
                                 </span>
                                 <span className="text-[12.5px] font-extrabold text-foreground">
                                   {isTransferBus
-                                    ? `Change to Bus ${leg.route}`
-                                    : `Board Bus ${leg.route}`}
+                                    ? `Change to Route ${leg.route}`
+                                    : `Board Route ${leg.route}`}
                                 </span>
                               </div>
                               {leg.boardAt && (
@@ -907,7 +907,7 @@ export function TripPlannerPanel({
                                     className="inline-flex items-center gap-1.5 rounded-md bg-green-600 px-3 py-1.5 text-[11.5px] font-bold text-white transition-opacity hover:opacity-90"
                                   >
                                     <Bus className="h-3.5 w-3.5" />
-                                    Track Bus {leg.liveVehicleLabel}
+                                    Track live bus (Vehicle {leg.liveVehicleLabel})
                                   </button>
                                   {leg.liveBusesOnRoute > 0 && leg.route && (
                                     <span className="text-[11px] text-muted-foreground tnum">
@@ -941,7 +941,7 @@ export function TripPlannerPanel({
                                       className="inline-flex items-center gap-1.5 rounded-md border border-foreground px-3 py-1.5 text-[11.5px] font-semibold hover:bg-foreground hover:text-background"
                                     >
                                       <Bus className="h-3.5 w-3.5" />
-                                      Show Bus {leg.route} on map
+                                      Show Route {leg.route} on map
                                     </button>
                                     <p
                                       ref={(el) => {
