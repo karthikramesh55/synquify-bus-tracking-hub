@@ -157,7 +157,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </header>
       <main className="flex flex-1 flex-col">{children}</main>
       <footer className="border-t border-foreground/10 bg-background px-4 py-2.5 text-center text-[12px] text-muted-foreground">
-        Synquify - Your favorite open-source desi bus route tracker | Made with ❤️ by{" "}
+        Made with ❤️ by{" "}
         <a
           href="https://github.com/karthikramesh55"
           target="_blank"
@@ -166,8 +166,7 @@ export function Shell({ children }: { children: ReactNode }) {
           data-testid="link-footer-author"
         >
           karthikramesh55
-        </a>{" "}
-        | More city feeds coming soon
+        </a>
       </footer>
     </div>
   );

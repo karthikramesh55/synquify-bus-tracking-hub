@@ -36,12 +36,12 @@ const COMPARISON_ROWS = [
   },
   {
     topic: "App download & phone storage",
-    synquify: "Runs straight in your browser — 0 MB to install, zero updates.",
+    synquify: "Runs straight in your browser: 0 MB to install, zero updates.",
     others: "Heavy apps that eat storage, drain battery, and push spam alerts.",
   },
   {
     topic: "Clutter & distractions",
-    synquify: "Built purely for city buses — clean black-and-green map, zero ads.",
+    synquify: "Built purely for city buses: clean black-and-green map, zero ads.",
     others: "Crowded with restaurant pins, sponsored banners, and cab upsells.",
   },
   {
@@ -62,7 +62,7 @@ const PILLARS = [
     icon: MonitorSmartphone,
     title: "Effortless on phone & desktop",
     description:
-      "Planning your commute on a laptop at home or checking if you need to run on your smartphone at the stop — the layout adapts cleanly to any screen size so the live map stays front and center.",
+      "Planning your commute on a laptop at home or checking if you need to run on your smartphone at the stop, the layout adapts cleanly to any screen size so the live map stays front and center.",
   },
   {
     icon: Code2,
@@ -94,23 +94,14 @@ export default function AboutPage() {
         />
 
         <div className="relative mx-auto w-full max-w-5xl px-4 py-12 sm:px-6 md:py-20">
-          <div className="rise inline-flex items-center gap-2 rounded-full border border-green-500/40 bg-green-600/15 px-3.5 py-1 text-[11px] font-bold uppercase tracking-[.12em] text-green-400">
-            <span className="h-2 w-2 rounded-full bg-green-400 live-dot" />
-            Free · Live · Open-Source Indian Bus Map
-          </div>
-
-          <h1 className="rise mt-5 max-w-4xl text-4xl font-extrabold leading-[1.02] tracking-[-0.04em] sm:text-5xl md:text-6xl">
+          <h1 className="rise max-w-4xl text-4xl font-extrabold leading-[1.02] tracking-[-0.04em] sm:text-5xl md:text-6xl">
             Stop staring down an empty road{" "}
             <span className="text-green-400">hoping that&apos;s your bus.</span>
           </h1>
 
           <p className="rise mt-5 max-w-2xl text-[15px] leading-relaxed text-background/75 sm:text-[17px]">
-            We&apos;ve all done the bus-stop neck stretch — squinting at every
-            distant headlight, wondering if our bus left five minutes ago or is
-            stuck two signals behind.{" "}
-            <strong className="font-semibold text-background">Synquify</strong>{" "}
-            shows you real city buses moving live on the road, so you know
-            whether to take a sip of chai or start sprinting.
+            Introducing Synquify - Your favorite open-source desi bus route
+            tracker with your privacy as a priority
           </p>
 
           <div className="rise mt-8 flex flex-wrap items-center gap-3">
@@ -142,7 +133,7 @@ export default function AboutPage() {
           {/* Quick city jump pills */}
           <div className="rise mt-9 border-t border-background/15 pt-6">
             <div className="text-[11px] font-semibold uppercase tracking-[.12em] text-background/55">
-              Live right now in 6 Indian cities — jump straight in
+              Live right now in 6 Indian cities. Jump straight in:
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
               {CITIES.map((city) => (
@@ -181,7 +172,7 @@ export default function AboutPage() {
               <em>where your bus actually is</em> or{" "}
               <em>which bus gets you there fastest</em> still feels like a
               guessing game. Synquify fixes that in one clean, fast web page
-              anyone can use — from college students and daily office commuters
+              anyone can use, from college students and daily office commuters
               to parents, grandparents, and first-time visitors.
             </p>
             <p>
@@ -191,8 +182,8 @@ export default function AboutPage() {
               <strong className="font-semibold text-foreground">
                 Find your optimal bus route
               </strong>{" "}
-              and enter where you&apos;re starting and heading — we&apos;ll show
-              you the quickest direct or transfer options right away.
+              and enter where you&apos;re starting and heading, and we&apos;ll
+              show you the quickest direct or transfer options right away.
             </p>
           </div>
         </div>
@@ -300,7 +291,7 @@ export default function AboutPage() {
                 Plain-English Privacy Promise
               </div>
               <h2 className="text-2xl font-extrabold tracking-[-0.03em] sm:text-3xl">
-                No sneaky trackers — and an honest note about GAESA
+                No sneaky trackers, and an honest note about GAESA
               </h2>
             </div>
           </div>
@@ -315,7 +306,7 @@ export default function AboutPage() {
                   zero user accounts.
                 </strong>{" "}
                 We don&apos;t know your name, your email, your phone number, or
-                where you live — and we prefer it that way.
+                where you live, and we prefer it that way.
               </p>
               <p>
                 We can&apos;t leak or sell your personal data because we simply
@@ -341,7 +332,7 @@ export default function AboutPage() {
               <ul className="mt-3 space-y-1.5 text-[13px] font-medium text-foreground/85">
                 <li className="flex items-center gap-2">
                   <Check className="h-3.5 w-3.5 shrink-0 text-green-700" />
-                  <span>100% harmless — only helps keep the site fast &amp; reliable</span>
+                  <span>100% harmless: only helps keep the site fast &amp; reliable</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <Check className="h-3.5 w-3.5 shrink-0 text-green-700" />
