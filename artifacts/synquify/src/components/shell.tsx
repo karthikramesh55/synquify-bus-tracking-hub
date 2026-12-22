@@ -84,7 +84,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-[100dvh] flex-col">
-      <header className="sticky top-0 z-[1000] flex h-14 items-center justify-between gap-2 border-b border-foreground/10 bg-background/90 px-4 backdrop-blur-md md:px-6">
+      <header className="sticky top-0 z-[2000] flex h-14 items-center justify-between gap-2 border-b border-foreground/10 bg-background/90 px-4 backdrop-blur-md md:px-6">
         <Wordmark />
         <div className="flex shrink-0 items-center gap-2">
           <button
@@ -125,7 +125,7 @@ export function Shell({ children }: { children: ReactNode }) {
                 role="menu"
                 aria-label="Primary navigation"
                 data-testid="header-nav-dropdown"
-                className="absolute right-0 top-[calc(100%+8px)] z-[1100] w-44 overflow-hidden rounded-xl border border-foreground/15 bg-background/95 p-1.5 shadow-[0_14px_34px_-12px_rgba(0,0,0,0.28)] backdrop-blur-md"
+                className="absolute right-0 top-[calc(100%+8px)] z-[2100] w-44 overflow-hidden rounded-xl border border-foreground/15 bg-background/95 p-1.5 shadow-[0_14px_34px_-12px_rgba(0,0,0,0.28)] backdrop-blur-md"
               >
                 {NAV.map((n) => {
                   const active = loc === n.href;

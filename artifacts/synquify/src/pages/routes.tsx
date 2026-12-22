@@ -368,7 +368,19 @@ export default function RoutesPage() {
       )}
 
       {!selectedStop && (
-        <ul className="mt-2">
+        <div className="mt-4">
+          {!routesQuery.isLoading && list.length > 0 && (
+            <div
+              className="flex items-center gap-4 border-b border-foreground pb-2 text-[11px] font-bold uppercase tracking-[.12em] text-foreground md:px-3"
+              data-testid="routes-column-headers"
+            >
+              <span className="min-w-20 shrink-0">Route</span>
+              <span className="min-w-0 flex-1">Status</span>
+              <span className="text-right">Buses</span>
+              <span className="w-5 shrink-0" aria-hidden="true" />
+            </div>
+          )}
+          <ul>
           {routesQuery.isLoading &&
             Array.from({ length: 8 }).map((_, i) => (
               <li key={i} className="my-3 h-14 animate-pulse bg-muted" />
@@ -404,7 +416,8 @@ export default function RoutesPage() {
               </Link>
             </li>
           ))}
-        </ul>
+          </ul>
+        </div>
       )}
     </div>
   );
