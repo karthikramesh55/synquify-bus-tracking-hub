@@ -1,4 +1,16 @@
-<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect width="64" height="64" rx="14" fill="#F7F7F5"/>
-  <text x="32" y="45" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-weight="800" font-size="38" fill="#111111">S</text>
+<svg viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <g transform="translate(0, 8)">
+    <rect x="13" y="2" width="14" height="3" rx="1.5" fill="#14532d" />
+    <rect x="3" y="4.5" width="38" height="17" rx="5.5" fill="#16a34a" stroke="#14532d" stroke-width="2" />
+    <rect x="7" y="8" width="6.5" height="6" rx="1.5" fill="#ffffff" />
+    <rect x="15.5" y="8" width="6.5" height="6" rx="1.5" fill="#ffffff" />
+    <rect x="24" y="8" width="6.5" height="6" rx="1.5" fill="#ffffff" />
+    <path d="M32.5 8H36C37.5 8 38.5 9.1 38.5 10.6V14H32.5V8Z" fill="#ffffff" />
+    <line x1="6" y1="17.2" x2="38" y2="17.2" stroke="#ffffff" stroke-width="1.2" stroke-opacity="0.45" />
+    <circle cx="38.5" cy="17.2" r="1.4" fill="#ffffff" />
+    <circle cx="12.5" cy="22" r="4.2" fill="#14532d" stroke="#f7f7f5" stroke-width="1.4" />
+    <circle cx="12.5" cy="22" r="1.5" fill="#f7f7f5" />
+    <circle cx="31.5" cy="22" r="4.2" fill="#14532d" stroke="#f7f7f5" stroke-width="1.4" />
+    <circle cx="31.5" cy="22" r="1.5" fill="#f7f7f5" />
+  </g>
 </svg>
