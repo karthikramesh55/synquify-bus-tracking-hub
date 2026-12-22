@@ -2489,6 +2489,43 @@ export default function MapPage() {
               )}
             </div>
 
+            <button
+              type="button"
+              onClick={() => {
+                setHoveredId(null);
+                setHoverAnchor(null);
+                setSelectedBusSnapshot(selected);
+                const isMobile =
+                  typeof window !== "undefined" && window.innerWidth < 768;
+                if (isMobile) {
+                  setMobileSheetSnap("peek");
+                }
+                requestAnimationFrame(() => {
+                  const m = map.current;
+                  if (!m) return;
+                  m.invalidateSize({ animate: false });
+                  const liveMk = markersRef.current.get(selected.id);
+                  if (liveMk) {
+                    liveMk.setZIndexOffset(1500);
+                    liveMk.setOpacity(1);
+                  }
+                  const pos = liveMk
+                    ? liveMk.getLatLng()
+                    : L.latLng(selected.lat, selected.lng);
+                  focusPointForViewport(m, pos.lat, pos.lng, 16, {
+                    animate: true,
+                    duration: 0.55,
+                    sheetOpen: false,
+                  });
+                });
+              }}
+              data-testid="button-find-bus-on-map"
+              className="mt-3 flex h-9 w-full items-center justify-center gap-1.5 rounded-md bg-green-600 px-3 text-[12.5px] font-bold text-white transition-opacity hover:opacity-90"
+            >
+              <MapPin className="h-3.5 w-3.5" />
+              Find Bus {selected.vehicleLabel} on Map
+            </button>
+
             <dl className="mt-4 grid grid-cols-2 border-t border-foreground/10">
               {[
                 ["Last GPS ping", formatSecondsAgo(selected.updatedSecondsAgo)],
