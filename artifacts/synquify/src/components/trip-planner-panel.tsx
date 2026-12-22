@@ -25,6 +25,11 @@ import {
   MobileBottomSheet,
   type MobileSheetSnap,
 } from "@/components/mobile-bottom-sheet";
+import { ServiceHoursBanner } from "@/components/service-hours-banner";
+import {
+  useCityServiceStatus,
+  getCityServiceStatusForTime,
+} from "@/lib/service-hours";
 
 export type TripOptimizeMode = "fastest" | "fewest_transfers";
 
@@ -159,6 +164,11 @@ export function TripPlannerPanel({
       refetchInterval: 20_000,
     },
   });
+
+  const liveServiceStatus = useCityServiceStatus(cityId);
+  const effectiveServiceStatus = departureTime
+    ? getCityServiceStatusForTime(cityId, departureTime)
+    : liveServiceStatus;
 
   const sortedPlan = useMemo<TripPlanResponse | undefined>(() => {
     const raw = planQuery.data;
@@ -328,6 +338,16 @@ export function TripPlannerPanel({
             Find your optimal bus route
           </h2>
         </div>
+
+        {effectiveServiceStatus && !effectiveServiceStatus.isRunning && (
+          <ServiceHoursBanner
+            status={effectiveServiceStatus}
+            scheduledTimeLabel={departureTime ? formatFriendly12h(departureTime) : undefined}
+            variant="inline"
+            testId="planner-service-stopped-banner"
+            className="mb-3 md:mt-3"
+          />
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-2.5 md:mt-4">
           {/* Source Bus Stop */}

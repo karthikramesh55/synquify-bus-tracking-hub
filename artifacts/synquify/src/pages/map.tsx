@@ -35,6 +35,8 @@ import {
   MobileBottomSheet,
   type MobileSheetSnap,
 } from "@/components/mobile-bottom-sheet";
+import { ServiceHoursBanner } from "@/components/service-hours-banner";
+import { useCityServiceStatus } from "@/lib/service-hours";
 import {
   ArrowLeft,
   X,
@@ -564,6 +566,12 @@ export default function MapPage() {
     }
     return rawBuses;
   }, [rawBuses, selectedBusSnapshot]);
+
+  const serviceStatus = useCityServiceStatus(cityId);
+  const [dismissedServiceBannerCity, setDismissedServiceBannerCity] = useState<string | null>(null);
+  useEffect(() => {
+    setDismissedServiceBannerCity(null);
+  }, [cityId]);
   busesRef.current = buses;
 
   // Record exact receipt time of each new server snapshot so elapsed time is drift-free
@@ -2094,6 +2102,19 @@ export default function MapPage() {
               )}
             </div>
           )}
+
+          {/* Day-of-week after-hours bus service notice on Live map */}
+          {serviceStatus &&
+            !serviceStatus.isRunning &&
+            dismissedServiceBannerCity !== cityId && (
+              <ServiceHoursBanner
+                status={serviceStatus}
+                variant="floating"
+                onDismiss={() => setDismissedServiceBannerCity(cityId)}
+                testId="live-service-stopped-banner"
+                className="max-w-xl"
+              />
+            )}
 
           {busesQuery.isError && (
             <div className="pointer-events-auto flex items-center gap-3 rounded-md border border-foreground bg-background px-3 py-2 text-[13px]">

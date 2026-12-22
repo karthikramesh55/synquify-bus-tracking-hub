@@ -14,6 +14,8 @@ import type { LiveStopMatch } from "@workspace/api-client-react";
 import { ArrowUpRight, Search, MapPin, Bus, X, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatSecondsAgo } from "@/lib/transit";
+import { ServiceHoursBanner } from "@/components/service-hours-banner";
+import { useCityServiceStatus } from "@/lib/service-hours";
 
 export default function RoutesPage() {
   const search = useSearch();
@@ -88,6 +90,7 @@ export default function RoutesPage() {
   );
 
   const activeCity = citiesQuery.data?.find((c) => c.id === cityId);
+  const serviceStatus = useCityServiceStatus(cityId);
 
   const list = useMemo(() => {
     const s = q.trim().toLowerCase();
@@ -149,6 +152,16 @@ export default function RoutesPage() {
           </button>
         ))}
       </div>
+
+      {/* Day-of-week after-hours bus service notice */}
+      {serviceStatus && !serviceStatus.isRunning && (
+        <ServiceHoursBanner
+          status={serviceStatus}
+          variant="inline"
+          testId="routes-service-stopped-banner"
+          className="mt-5"
+        />
+      )}
 
       <div className="mt-6 grid grid-cols-2 border-l border-t border-foreground md:grid-cols-4">
         {[
@@ -419,8 +432,16 @@ export default function RoutesPage() {
               <div className="text-[14px] font-bold">
                 {q.trim()
                   ? `No routes matching "${q.trim()}" in ${activeCity?.name ?? "this city"}`
-                  : `No active routes currently reported for ${activeCity?.name ?? "this city"}`}
+                  : serviceStatus && !serviceStatus.isRunning
+                    ? `Regular ${serviceStatus.cityName} (${serviceStatus.operator}) bus services have ended for ${serviceStatus.stoppedServiceDayName}`
+                    : `No active routes currently reported for ${activeCity?.name ?? "this city"}`}
               </div>
+              {!q.trim() && serviceStatus && !serviceStatus.isRunning && (
+                <p className="mt-1.5 text-[12px] text-muted-foreground">
+                  Service stopped at {serviceStatus.stoppedAtLabel} IST · Next service starts{" "}
+                  <span className="font-semibold text-foreground">{serviceStatus.nextStartSummary}</span>
+                </p>
+              )}
               {q.trim() && (
                 <button
                   type="button"
