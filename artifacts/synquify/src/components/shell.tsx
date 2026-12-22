@@ -1,10 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { Menu, Navigation, X } from "lucide-react";
-import {
-  useListLiveCities,
-  getListLiveCitiesQueryKey,
-} from "@workspace/api-client-react";
 import { cn } from "@/lib/utils";
 
 const NAV = [
@@ -51,11 +47,6 @@ export function Shell({ children }: { children: ReactNode }) {
   const plannerActive = loc === "/" && params.get("plan") === "1";
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
-
-  const citiesQuery = useListLiveCities({
-    query: { queryKey: getListLiveCitiesQueryKey() },
-  });
-  const cityCount = citiesQuery.data?.length ?? 6;
 
   useEffect(() => {
     setMenuOpen(false);
@@ -176,7 +167,7 @@ export function Shell({ children }: { children: ReactNode }) {
         >
           karthikramesh55
         </a>{" "}
-        | {cityCount} city feeds supported so far | More city feeds coming soon
+        | More city feeds coming soon
       </footer>
     </div>
   );

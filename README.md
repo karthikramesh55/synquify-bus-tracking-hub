@@ -83,4 +83,4 @@ pnpm --filter @workspace/synquify run dev
 
 ---
 
-*Synquify - Your favorite open-source desi bus route tracker | Made with ❤️ by [karthikramesh55](https://github.com/karthikramesh55) | 6 city feeds supported so far | More city feeds coming soon*
+*Synquify - Your favorite open-source desi bus route tracker | Made with ❤️ by [karthikramesh55](https://github.com/karthikramesh55) | More city feeds coming soon*

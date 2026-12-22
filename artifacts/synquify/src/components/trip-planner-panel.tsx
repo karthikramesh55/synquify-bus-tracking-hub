@@ -122,6 +122,48 @@ export function TripPlannerPanel({
     }
   }, [planQuery.data]);
 
+  const applyDepartureTime = (next24h: string) => {
+    setDepartureTime(next24h);
+    if (fromInput.trim() && toInput.trim() && submitted) {
+      setSubmitted({
+        from: fromInput.trim(),
+        to: toInput.trim(),
+        time: next24h || undefined,
+      });
+    }
+  };
+
+  const getIstNowPlus = (addMinutes: number): string => {
+    const d = new Date(Date.now() + addMinutes * 60_000);
+    const istMs = d.getTime() + 5.5 * 3600_000;
+    const ist = new Date(istMs);
+    const roundedMin = Math.round(ist.getUTCMinutes() / 15) * 15;
+    const totalMin = ist.getUTCHours() * 60 + roundedMin;
+    const hh = Math.floor((totalMin % 1440) / 60);
+    const mm = totalMin % 60;
+    return `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
+  };
+
+  const parse24hParts = (hhmm: string) => {
+    const [hRaw, mRaw] = (hhmm || "08:00").split(":").map(Number);
+    const h24 = Number.isFinite(hRaw) ? hRaw : 8;
+    const min = Number.isFinite(mRaw) ? Math.floor(mRaw / 15) * 15 : 0;
+    const period: "AM" | "PM" = h24 >= 12 ? "PM" : "AM";
+    const hour12 = h24 % 12 === 0 ? 12 : h24 % 12;
+    return { hour12, min, period };
+  };
+
+  const to24hString = (hour12: number, min: number, period: "AM" | "PM") => {
+    let h24 = hour12 % 12;
+    if (period === "PM") h24 += 12;
+    return `${String(h24).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
+  };
+
+  const formatFriendly12h = (hhmm: string) => {
+    const { hour12, min, period } = parse24hParts(hhmm);
+    return `${hour12}:${String(min).padStart(2, "0")} ${period}`;
+  };
+
   const handleSubmit = (e?: React.FormEvent) => {
     e?.preventDefault();
     const f = fromInput.trim();
@@ -313,53 +355,148 @@ export function TripPlannerPanel({
               )}
           </div>
 
-          {/* Optional Departure Time Selector */}
-          <div>
-            <div className="mb-1 flex items-center justify-between">
-              <label className="text-[10px] font-semibold uppercase tracking-[.1em] text-muted-foreground">
-                Departure time (optional)
-              </label>
-              {departureTime && (
+          {/* Intuitive Departure Time Selector */}
+          <div className="rounded-lg border border-foreground/15 bg-foreground/[0.02] p-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex items-center gap-1.5 text-[11px] font-semibold text-foreground">
+                <Clock className="h-3.5 w-3.5 text-muted-foreground" />
+                When are you leaving?
+              </span>
+              <div
+                className="inline-flex rounded-full border border-foreground/20 bg-background p-0.5"
+                role="group"
+                aria-label="Departure timing mode"
+              >
+                <button
+                  type="button"
+                  onClick={() => applyDepartureTime("")}
+                  data-testid="button-depart-now"
+                  className={cn(
+                    "rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors",
+                    !departureTime
+                      ? "bg-foreground text-background"
+                      : "text-foreground/70 hover:text-foreground",
+                  )}
+                >
+                  Leave now
+                </button>
                 <button
                   type="button"
                   onClick={() => {
-                    setDepartureTime("");
-                    if (fromInput.trim() && toInput.trim() && submitted) {
-                      setSubmitted({ from: fromInput.trim(), to: toInput.trim() });
+                    if (!departureTime) {
+                      applyDepartureTime(getIstNowPlus(30));
                     }
                   }}
-                  className="text-[10px] font-semibold underline"
+                  data-testid="button-depart-later"
+                  className={cn(
+                    "rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors",
+                    departureTime
+                      ? "bg-foreground text-background"
+                      : "text-foreground/70 hover:text-foreground",
+                  )}
                 >
-                  Use now
+                  Pick a time
                 </button>
-              )}
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="relative flex-1">
-                <Clock className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-                <input
-                  type="time"
-                  value={departureTime}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setDepartureTime(val);
-                    if (fromInput.trim() && toInput.trim() && submitted) {
-                      setSubmitted({
-                        from: fromInput.trim(),
-                        to: toInput.trim(),
-                        time: val || undefined,
-                      });
-                    }
-                  }}
-                  className="h-9 w-full rounded-md border border-foreground/25 bg-background pl-8 pr-3 text-[13px] font-medium outline-none focus:border-foreground tnum"
-                  data-testid="input-departure-time"
-                  aria-label="Optional departure time"
-                />
               </div>
-              <span className="shrink-0 text-[11px] font-medium text-muted-foreground">
-                {departureTime ? "IST" : "Leave now"}
-              </span>
             </div>
+
+            {!departureTime ? (
+              <p className="mt-1.5 text-[11px] text-muted-foreground">
+                Using live buses departing right now. Tap <span className="font-semibold text-foreground">Pick a time</span> to plan ahead.
+              </p>
+            ) : (
+              <div className="mt-2.5 space-y-2" data-testid="departure-time-controls">
+                {/* 1-tap quick time presets */}
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    { label: "In 30 min", value: getIstNowPlus(30) },
+                    { label: "8:00 AM", value: "08:00" },
+                    { label: "12:00 PM", value: "12:00" },
+                    { label: "5:30 PM", value: "17:30" },
+                  ].map((preset) => (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() => applyDepartureTime(preset.value)}
+                      className={cn(
+                        "rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors",
+                        departureTime === preset.value
+                          ? "border-foreground bg-foreground text-background"
+                          : "border-foreground/20 bg-background text-foreground/80 hover:border-foreground",
+                      )}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Simple Hour / Minute / AM-PM dropdowns */}
+                {(() => {
+                  const { hour12, min, period } = parse24hParts(departureTime);
+                  return (
+                    <div className="grid grid-cols-3 gap-1.5">
+                      <select
+                        value={hour12}
+                        onChange={(e) =>
+                          applyDepartureTime(to24hString(Number(e.target.value), min, period))
+                        }
+                        aria-label="Departure hour"
+                        data-testid="select-departure-hour"
+                        className="h-9 rounded-md border border-foreground/25 bg-background px-2 text-[13px] font-semibold outline-none focus:border-foreground tnum"
+                      >
+                        {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((h) => (
+                          <option key={h} value={h}>
+                            {h}
+                          </option>
+                        ))}
+                      </select>
+
+                      <select
+                        value={min}
+                        onChange={(e) =>
+                          applyDepartureTime(to24hString(hour12, Number(e.target.value), period))
+                        }
+                        aria-label="Departure minute"
+                        data-testid="select-departure-minute"
+                        className="h-9 rounded-md border border-foreground/25 bg-background px-2 text-[13px] font-semibold outline-none focus:border-foreground tnum"
+                      >
+                        {[0, 15, 30, 45].map((m) => (
+                          <option key={m} value={m}>
+                            :{String(m).padStart(2, "0")}
+                          </option>
+                        ))}
+                      </select>
+
+                      <div className="grid grid-cols-2 overflow-hidden rounded-md border border-foreground/25 bg-background">
+                        {(["AM", "PM"] as const).map((p) => (
+                          <button
+                            key={p}
+                            type="button"
+                            onClick={() => applyDepartureTime(to24hString(hour12, min, p))}
+                            data-testid={`button-departure-${p.toLowerCase()}`}
+                            className={cn(
+                              "h-9 text-[12px] font-bold transition-colors",
+                              period === p
+                                ? "bg-foreground text-background"
+                                : "text-foreground/70 hover:bg-foreground/5",
+                            )}
+                          >
+                            {p}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                <p className="text-[11px] text-muted-foreground">
+                  Showing buses departing around{" "}
+                  <span className="font-semibold text-foreground">
+                    {formatFriendly12h(departureTime)} IST
+                  </span>
+                </p>
+              </div>
+            )}
           </div>
 
           <button
