@@ -184,19 +184,128 @@ const HARD_TTL_MS = 180_000;
 const feedCache = new Map<string, CachedCityFeed>();
 const inflightRequests = new Map<string, Promise<CachedCityFeed>>();
 
-function cleanRouteLabel(rawRouteId: string | undefined | null, vehicleLabel: string): string {
-  if (!rawRouteId) return vehicleLabel.slice(0, 10) || "BUS";
-  if (rawRouteId.startsWith("BMTC:")) {
-    return `BMTC-${rawRouteId.slice(5, 9).toUpperCase()}`;
+const ROUTE_MAP_TTL_MS = 6 * 60 * 60_000;
+const routeNameMapCache = new Map<string, { map: Map<string, string>; fetchedAtMs: number }>();
+const routeNameMapInflight = new Map<string, Promise<Map<string, string>>>();
+
+function formatPublicRouteName(raw: string, cityId: string): string {
+  let s = raw.trim();
+  // Strip Reclaim City / operator internal prefixes & variant suffixes
+  s = s.replace(/^[a-z]:/i, "");
+  s = s.replace(/^(BEST|KDMT|TMT|VVMT|MTC|PMPML|AMTS)_/i, "");
+  s = s.replace(/~\d+$/, "");
+  s = s.replace(/\s+/g, " ").trim();
+
+  if (cityId === "delhi") {
+    // Delhi GTFS short names append UP / DOWN / STLUP / STLDOWN
+    s = s.replace(/(DOWN|UP)$/i, "").trim();
+  } else if (cityId === "ahmedabad") {
+    // AMTS routes like "51T-D-TL", "72-U-MK", "33-D" -> "51T", "72", "33"
+    s = s.replace(/-(U|D)(-[A-Z0-9]{1,4})?$/i, "").trim();
   }
-  const cleaned = rawRouteId.replace(/^BEST_/, "").replace(/^MTC_/, "").trim();
-  return cleaned.length > 12 ? cleaned.slice(0, 12) : cleaned;
+
+  return s.length > 18 ? s.slice(0, 18).trim() : s;
+}
+
+async function getCityRouteNameMap(city: LiveCityConfig): Promise<Map<string, string>> {
+  const cached = routeNameMapCache.get(city.id);
+  if (cached && Date.now() - cached.fetchedAtMs < ROUTE_MAP_TTL_MS) {
+    return cached.map;
+  }
+
+  const inflight = routeNameMapInflight.get(city.id);
+  if (inflight) return inflight;
+
+  const promise = (async () => {
+    const map = new Map<string, string>();
+    try {
+      const planUrl = `https://maps.reclaim.city/${city.slug}/data/plan.json`;
+      const plan = await fetchJsonWithTimeout<{ pats?: Array<[string, string, ...unknown[]]> }>(
+        planUrl,
+        10_000,
+      );
+      if (plan && Array.isArray(plan.pats)) {
+        for (const pat of plan.pats) {
+          if (!Array.isArray(pat) || pat.length < 2) continue;
+          const rawKey = String(pat[0] ?? "").trim();
+          const rawShort = String(pat[1] ?? "").trim();
+          if (!rawKey || !rawShort) continue;
+          const cleaned = formatPublicRouteName(rawShort, city.id);
+          if (!cleaned) continue;
+          const baseKey = rawKey.replace(/~\d+$/, "");
+          if (!map.has(rawKey)) map.set(rawKey, cleaned);
+          if (!map.has(baseKey)) map.set(baseKey, cleaned);
+          const strippedPrefix = baseKey.replace(/^(BEST|KDMT|TMT|VVMT|MTC)_/i, "");
+          if (strippedPrefix && !map.has(strippedPrefix)) {
+            map.set(strippedPrefix, cleaned);
+          }
+        }
+      }
+
+      // Mumbai live/vehicles.json carries explicit display route names at index 8 (e.g. "A-C-491")
+      if (city.id === "mumbai") {
+        const vehPayload = await fetchJsonWithTimeout<{ v?: Array<unknown[]> }>(
+          `https://maps.reclaim.city/${city.slug}/live/vehicles.json`,
+          8_000,
+        );
+        if (vehPayload && Array.isArray(vehPayload.v)) {
+          for (const row of vehPayload.v) {
+            if (!Array.isArray(row) || row.length < 9) continue;
+            const working = String(row[1] ?? "").trim();
+            const display = String(row[8] ?? "").trim();
+            if (!working || !display) continue;
+            const cleaned = formatPublicRouteName(display, city.id);
+            if (!cleaned) continue;
+            map.set(working, cleaned);
+            const stripped = working.replace(/^(BEST|KDMT|TMT|VVMT)_/i, "");
+            if (stripped) map.set(stripped, cleaned);
+          }
+        }
+      }
+    } catch (err) {
+      logger.warn({ city: city.id, err }, "Failed to load static route name map");
+    }
+
+    routeNameMapCache.set(city.id, { map, fetchedAtMs: Date.now() });
+    return map;
+  })().finally(() => {
+    routeNameMapInflight.delete(city.id);
+  });
+
+  routeNameMapInflight.set(city.id, promise);
+  return promise;
+}
+
+function cleanRouteLabel(
+  rawRouteId: string | undefined | null,
+  vehicleLabel: string,
+  routeNameMap?: Map<string, string>,
+  cityId = "",
+): string {
+  if (!rawRouteId) return vehicleLabel.slice(0, 10) || "BUS";
+  const trimmed = rawRouteId.trim();
+  const base = trimmed.replace(/~\d+$/, "");
+
+  if (routeNameMap && routeNameMap.size > 0) {
+    const mapped =
+      routeNameMap.get(trimmed) ??
+      routeNameMap.get(base) ??
+      routeNameMap.get(base.replace(/^(BEST|KDMT|TMT|VVMT|MTC)_/i, ""));
+    if (mapped) return mapped;
+  }
+
+  if (trimmed.startsWith("BMTC:")) {
+    return `BMTC-${trimmed.slice(5, 9).toUpperCase()}`;
+  }
+  const cleaned = formatPublicRouteName(trimmed, cityId);
+  return cleaned || vehicleLabel.slice(0, 10) || "BUS";
 }
 
 function normalizeLiveNow(
   city: LiveCityConfig,
   payload: RawLiveNowPayload,
   routeByVehicleReg?: Map<string, string>,
+  routeNameMap?: Map<string, string>,
 ): { buses: NormalizedLiveBus[]; snapshotEpochSec: number; stepSec: number } {
   const nowSec = Math.floor(Date.now() / 1000);
   const snapshotEpochSec =
@@ -215,7 +324,7 @@ function normalizeLiveNow(
 
     const vehicleLabel = String(reg || "BUS").trim();
     const publicRoute = routeByVehicleReg?.get(vehicleLabel.toUpperCase());
-    const route = cleanRouteLabel(publicRoute || working, vehicleLabel);
+    const route = cleanRouteLabel(publicRoute || working, vehicleLabel, routeNameMap, city.id);
     const fixSec =
       typeof rawFix === "number" && rawFix > 1_600_000_000 ? rawFix : snapshotEpochSec;
     const updatedSecondsAgo = Math.max(0, Math.min(3600, nowSec - fixSec));
@@ -277,6 +386,8 @@ function normalizeGtfsEntities(
   city: LiveCityConfig,
   entities: RawGtfsEntity[],
   headerTimestamp?: string | number,
+  vehicleInfoRoutes?: Map<string, string>,
+  routeNameMap?: Map<string, string>,
 ): { buses: NormalizedLiveBus[]; snapshotEpochSec: number; stepSec: number } {
   const nowSec = Math.floor(Date.now() / 1000);
   const parsedHeaderTs = headerTimestamp != null ? Number(headerTimestamp) : NaN;
@@ -300,12 +411,15 @@ function normalizeGtfsEntities(
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
     if (lat < 5 || lat > 38 || lng < 67 || lng > 98) continue;
 
-    const rawRouteId = v.trip?.routeId?.trim();
-    if (!rawRouteId) continue;
-
     const rawId = v.vehicle?.id || entity.id || `${lat.toFixed(4)}-${lng.toFixed(4)}`;
     const vehicleLabel = v.vehicle?.label || v.vehicle?.licensePlate || rawId;
-    const route = cleanRouteLabel(rawRouteId, vehicleLabel);
+    const infoRoute =
+      vehicleInfoRoutes?.get(String(rawId).trim().toUpperCase()) ??
+      vehicleInfoRoutes?.get(String(vehicleLabel).trim().toUpperCase());
+    const rawRouteId = infoRoute || v.trip?.routeId?.trim();
+    if (!rawRouteId) continue;
+
+    const route = cleanRouteLabel(rawRouteId, vehicleLabel, routeNameMap, city.id);
 
     const rawTs = v.timestamp != null ? Number(v.timestamp) : refSec;
     const tsSec = Number.isFinite(rawTs) && rawTs > 1_600_000_000 ? rawTs : refSec;
@@ -388,9 +502,10 @@ export async function getCityLiveFeed(cityId: string): Promise<CachedCityFeed> {
           stepSec: number;
         };
         if (city.hasLiveNow) {
-          // Fetch live/now.json (road-snapped waypoints) AND vehicle_positions.json (public route numbers) in parallel
+          // Fetch live/now.json (road-snapped waypoints), vehicle_positions.json (public route numbers),
+          // and the 6-hour-cached static route-name map in parallel
           const gtfsUrl = `https://maps.reclaim.city/${city.slug}/rt/vehicle_positions.json`;
-          const [payload, gtfsPayload] = await Promise.all([
+          const [payload, gtfsPayload, routeNameMap] = await Promise.all([
             response.json() as Promise<RawLiveNowPayload>,
             fetch(gtfsUrl, {
               signal: controller.signal,
@@ -401,6 +516,7 @@ export async function getCityLiveFeed(cityId: string): Promise<CachedCityFeed> {
             })
               .then((r) => (r.ok ? (r.json() as Promise<{ entity?: RawGtfsEntity[] }>) : null))
               .catch(() => null),
+            getCityRouteNameMap(city),
           ]);
 
           const routeByVehicleReg = new Map<string, string>();
@@ -418,16 +534,41 @@ export async function getCityLiveFeed(cityId: string): Promise<CachedCityFeed> {
             }
           }
 
-          normalized = normalizeLiveNow(city, payload, routeByVehicleReg);
+          normalized = normalizeLiveNow(city, payload, routeByVehicleReg, routeNameMap);
         } else {
-          const payload = (await response.json()) as {
-            header?: { timestamp?: string | number };
-            entity?: RawGtfsEntity[];
-          };
+          const infoUrl = `https://maps.reclaim.city/${city.slug}/rt/vehicles_info.json`;
+          const [payload, infoPayload, routeNameMap] = await Promise.all([
+            response.json() as Promise<{
+              header?: { timestamp?: string | number };
+              entity?: RawGtfsEntity[];
+            }>,
+            fetch(infoUrl, {
+              signal: controller.signal,
+              headers: {
+                "User-Agent": "Synquify/0.4 (open-transit-map)",
+                Accept: "application/json",
+              },
+            })
+              .then((r) => (r.ok ? (r.json() as Promise<{ v?: Record<string, { route?: string }> }>) : null))
+              .catch(() => null),
+            getCityRouteNameMap(city),
+          ]);
+
+          const vehicleInfoRoutes = new Map<string, string>();
+          if (infoPayload?.v && typeof infoPayload.v === "object") {
+            for (const [vid, meta] of Object.entries(infoPayload.v)) {
+              if (meta?.route && meta.route.trim()) {
+                vehicleInfoRoutes.set(vid.trim().toUpperCase(), meta.route.trim());
+              }
+            }
+          }
+
           normalized = normalizeGtfsEntities(
             city,
             Array.isArray(payload.entity) ? payload.entity : [],
             payload.header?.timestamp,
+            vehicleInfoRoutes,
+            routeNameMap,
           );
         }
 
