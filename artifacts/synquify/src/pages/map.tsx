@@ -2104,22 +2104,21 @@ export default function MapPage() {
               onFocusStop={handleFocusStop}
             />
 
-            <div className="mt-4 flex gap-2">
-              <button
-                onClick={() =>
-                  updateUrl(
-                    cityId,
-                    routeFilter === selected.route ? undefined : selected.route,
-                  )
-                }
-                className="flex h-10 flex-1 items-center justify-center rounded-md bg-foreground text-[13px] font-bold text-background transition-opacity hover:opacity-90"
-                data-testid="button-filter-this-route"
-              >
-                {routeFilter === selected.route
-                  ? "Show all routes"
-                  : `Track all Route ${journeyQuery.data?.available ? journeyQuery.data.resolvedRoute : selected.route} buses`}
-              </button>
-            </div>
+            {routeFilter !== selected.route && (
+              <div className="mt-4 flex gap-2">
+                <button
+                  onClick={() => updateUrl(cityId, selected.route)}
+                  className="flex h-10 flex-1 items-center justify-center rounded-md bg-foreground text-[13px] font-bold text-background transition-opacity hover:opacity-90"
+                  data-testid="button-filter-this-route"
+                >
+                  Track all Route{" "}
+                  {journeyQuery.data?.available
+                    ? journeyQuery.data.resolvedRoute
+                    : selected.route}{" "}
+                  buses
+                </button>
+              </div>
+            )}
 
             <p className="mt-3 text-[11px] text-muted-foreground">
               Live stops and route progress via Reclaim City GTFS. No user
