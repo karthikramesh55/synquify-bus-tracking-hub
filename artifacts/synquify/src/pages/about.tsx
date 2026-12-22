@@ -94,9 +94,18 @@ export default function AboutPage() {
         />
 
         <div className="relative mx-auto w-full max-w-5xl px-4 py-12 sm:px-6 md:py-20">
-          <h1 className="rise max-w-4xl text-4xl font-extrabold leading-[1.02] tracking-[-0.04em] sm:text-5xl md:text-6xl">
-            Stop staring down an empty road{" "}
-            <span className="text-green-400">hoping that&apos;s your bus.</span>
+          <h1 className="rise whitespace-nowrap text-[clamp(1.2rem,5.3vw,3.15rem)] font-extrabold leading-[1.08] tracking-[-0.04em]">
+            Know exactly which{" "}
+            <span className="relative inline-block">
+              <span
+                aria-hidden="true"
+                className="sq-rainbow-bg pointer-events-none absolute -inset-x-1 inset-y-1 rounded-full opacity-45 blur-md"
+              />
+              <span className="sq-rainbow-bg relative bg-clip-text text-transparent">
+                bus
+              </span>
+            </span>{" "}
+            to take
           </h1>
 
           <p className="rise mt-5 max-w-2xl text-[15px] leading-relaxed text-background/75 sm:text-[17px]">
