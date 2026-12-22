@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "wouter";
+import { Link, useLocation, useSearch } from "wouter";
 import {
   useListLiveCities,
   getListLiveCitiesQueryKey,
@@ -16,10 +16,27 @@ import { cn } from "@/lib/utils";
 import { formatSecondsAgo } from "@/lib/transit";
 
 export default function RoutesPage() {
-  const [cityId, setCityId] = useState("chennai");
+  const search = useSearch();
+  const [, navigate] = useLocation();
+  const searchParams = useMemo(() => new URLSearchParams(search), [search]);
+  const rawCityParam = (searchParams.get("city") ?? "chennai").toLowerCase().trim();
   const [q, setQ] = useState("");
   const [debouncedQ, setDebouncedQ] = useState("");
   const [selectedStop, setSelectedStop] = useState<LiveStopMatch | null>(null);
+
+  const citiesQuery = useListLiveCities({
+    query: { queryKey: getListLiveCitiesQueryKey() },
+  });
+
+  const cityId = useMemo(() => {
+    const cities = citiesQuery.data;
+    if (!cities || cities.length === 0) return rawCityParam || "chennai";
+    return cities.some((c) => c.id === rawCityParam) ? rawCityParam : cities[0].id;
+  }, [rawCityParam, citiesQuery.data]);
+
+  const setCityId = (nextCity: string) => {
+    navigate(`/routes?city=${encodeURIComponent(nextCity)}`);
+  };
 
   useEffect(() => {
     const t = setTimeout(() => setDebouncedQ(q.trim()), 200);
@@ -32,10 +49,6 @@ export default function RoutesPage() {
     setQ("");
     setDebouncedQ("");
   }, [cityId]);
-
-  const citiesQuery = useListLiveCities({
-    query: { queryKey: getListLiveCitiesQueryKey() },
-  });
 
   const routesQuery = useListLiveRoutes(
     { city: cityId },
@@ -75,9 +88,12 @@ export default function RoutesPage() {
 
   const list = useMemo(() => {
     const s = q.trim().toLowerCase();
-    return (routesQuery.data ?? []).filter(
-      (r) => !s || r.route.toLowerCase().includes(s),
-    );
+    const compactS = s.replace(/\s+/g, "");
+    return (routesQuery.data ?? []).filter((r) => {
+      if (!s) return true;
+      const rt = r.route.toLowerCase();
+      return rt.includes(s) || rt.replace(/\s+/g, "").includes(compactS);
+    });
   }, [routesQuery.data, q]);
 
   const totals = useMemo(() => {
@@ -378,6 +394,31 @@ export default function RoutesPage() {
               <span className="min-w-0 flex-1">Status</span>
               <span className="text-right">Buses</span>
               <span className="w-5 shrink-0" aria-hidden="true" />
+            </div>
+          )}
+          {!routesQuery.isLoading && !routesQuery.isError && list.length === 0 && (
+            <div
+              className="mt-6 rounded-md border border-foreground/15 bg-foreground/[0.02] p-6 text-center"
+              data-testid="routes-empty-state"
+            >
+              <div className="text-[14px] font-bold">
+                {q.trim()
+                  ? `No routes matching "${q.trim()}" in ${activeCity?.name ?? "this city"}`
+                  : `No active routes currently reported for ${activeCity?.name ?? "this city"}`}
+              </div>
+              {q.trim() && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQ("");
+                    setDebouncedQ("");
+                    setSelectedStop(null);
+                  }}
+                  className="mt-3 inline-flex h-8 items-center rounded-full border border-foreground px-3.5 text-[12px] font-semibold hover:bg-foreground hover:text-background"
+                >
+                  Clear search
+                </button>
+              )}
             </div>
           )}
           <ul>

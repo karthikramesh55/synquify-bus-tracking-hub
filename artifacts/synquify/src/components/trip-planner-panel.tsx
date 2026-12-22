@@ -164,11 +164,15 @@ export function TripPlannerPanel({
     return `${hour12}:${String(min).padStart(2, "0")} ${period}`;
   };
 
+  const isSameStop =
+    fromInput.trim().length > 0 &&
+    fromInput.trim().toLowerCase() === toInput.trim().toLowerCase();
+
   const handleSubmit = (e?: React.FormEvent) => {
     e?.preventDefault();
     const f = fromInput.trim();
     const t = toInput.trim();
-    if (!f || !t) return;
+    if (!f || !t || f.toLowerCase() === t.toLowerCase()) return;
     setActiveField(null);
     setSubmitted({ from: f, to: t, time: departureTime || undefined });
   };
@@ -489,9 +493,15 @@ export function TripPlannerPanel({
             )}
           </div>
 
+          {isSameStop && (
+            <p className="text-[11px] font-medium text-foreground/75" data-testid="trip-same-stop-warning">
+              Source and destination bus stops must be different.
+            </p>
+          )}
+
           <button
             type="submit"
-            disabled={!fromInput.trim() || !toInput.trim() || planQuery.isFetching}
+            disabled={!fromInput.trim() || !toInput.trim() || isSameStop || planQuery.isFetching}
             className="mt-1 flex h-10 w-full items-center justify-center gap-2 rounded-md bg-foreground text-[13px] font-bold text-background transition-opacity hover:opacity-90 disabled:opacity-30"
             data-testid="button-find-fastest-route"
           >

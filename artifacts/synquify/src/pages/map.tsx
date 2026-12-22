@@ -132,9 +132,19 @@ export default function MapPage() {
   const search = useSearch();
   const [, navigate] = useLocation();
   const searchParams = useMemo(() => new URLSearchParams(search), [search]);
-  const cityId = (searchParams.get("city") ?? "chennai").toLowerCase();
-  const routeFilter = searchParams.get("route") ?? undefined;
+  const rawCityParam = (searchParams.get("city") ?? "chennai").toLowerCase().trim();
+  const routeFilter = searchParams.get("route")?.trim() || undefined;
   const plannerOpen = searchParams.get("plan") === "1";
+
+  const citiesQuery = useListLiveCities({
+    query: { queryKey: getListLiveCitiesQueryKey() },
+  });
+
+  const cityId = useMemo(() => {
+    const cities = citiesQuery.data;
+    if (!cities || cities.length === 0) return rawCityParam || "chennai";
+    return cities.some((c) => c.id === rawCityParam) ? rawCityParam : cities[0].id;
+  }, [rawCityParam, citiesQuery.data]);
 
   const [status, setStatus] = useState<LiveBusStatus | undefined>();
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -224,9 +234,26 @@ export default function MapPage() {
     maxLng: number;
   } | null>(null);
 
-  const citiesQuery = useListLiveCities({
-    query: { queryKey: getListLiveCitiesQueryKey() },
-  });
+  // Clear active trip plan if planner is closed via header toggle
+  useEffect(() => {
+    if (!plannerOpen && activePlan) {
+      setActivePlan(null);
+      setSelectedOptionIndex(0);
+    }
+  }, [plannerOpen, activePlan]);
+
+  // Close search dropdown / filters popover on Escape
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setSearchOpen(false);
+        setFiltersOpen(false);
+        setSearchPromptActive(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   // Live routes & buses serving the selected stop
   const stopBusesQuery = useGetLiveStopBuses(
@@ -544,10 +571,12 @@ export default function MapPage() {
     if (lastCityRef.current !== cityId) {
       lastCityRef.current = cityId;
       autoFitRouteKeyRef.current = null;
+      setStatus(undefined);
       setSelectedId(null);
       setSelectedBusSnapshot(null);
       setSelectedStop(null);
       setActivePlan(null);
+      setSelectedOptionIndex(0);
       setHoveredId(null);
       setHoverAnchor(null);
       setSearchText("");
@@ -1150,6 +1179,8 @@ export default function MapPage() {
     setSearchPromptActive(false);
     setFiltersOpen(false);
     setSelectedStop(null);
+    setActivePlan(null);
+    setSelectedOptionIndex(0);
     setSearchText(bus.route);
     updateUrl(cityId, bus.route, false);
     setSelectedId(bus.id);
@@ -1162,10 +1193,14 @@ export default function MapPage() {
   const jumpToStop = (stop: LiveStopMatch) => {
     setSearchOpen(false);
     setSearchPromptActive(false);
+    setFiltersOpen(false);
+    setActivePlan(null);
+    setSelectedOptionIndex(0);
     setSelectedId(null);
     setSelectedBusSnapshot(null);
     setSelectedStop(stop);
     setSearchText(stop.name);
+    if (routeFilter || plannerOpen) updateUrl(cityId, undefined, false);
     if (map.current) {
       map.current.flyTo([stop.lat, stop.lng], 15, { duration: 0.7 });
     }
@@ -1209,11 +1244,15 @@ export default function MapPage() {
   const jumpToRoute = (routeCode: string) => {
     setSearchOpen(false);
     setSearchPromptActive(false);
+    setFiltersOpen(false);
+    setActivePlan(null);
+    setSelectedOptionIndex(0);
     setSelectedStop(null);
     setSearchText(routeCode);
     setSelectedId(null);
     setSelectedBusSnapshot(null);
-    updateUrl(cityId, routeCode);
+    autoFitRouteKeyRef.current = null;
+    updateUrl(cityId, routeCode, false);
     const matching = (searchQuery.data?.buses ?? []).filter(
       (b) => b.route === routeCode,
     );
@@ -1605,6 +1644,10 @@ export default function MapPage() {
                             onClick={() => {
                               setStatus(undefined);
                               setMotionLive(true);
+                              setSearchText("");
+                              setDebouncedQuery("");
+                              setActivePlan(null);
+                              setSelectedStop(null);
                               if (routeFilter) updateUrl(cityId, undefined, plannerOpen);
                             }}
                             className="text-[11px] font-semibold underline"
@@ -1622,14 +1665,20 @@ export default function MapPage() {
                         <div className="relative">
                           <select
                             value={routeFilter ?? ""}
-                            onChange={(e) =>
-                              updateUrl(cityId, e.target.value || undefined, plannerOpen)
-                            }
+                            onChange={(e) => {
+                              const nextRoute = e.target.value || undefined;
+                              setActivePlan(null);
+                              setSelectedOptionIndex(0);
+                              setSelectedStop(null);
+                              setSearchText(nextRoute ?? "");
+                              autoFitRouteKeyRef.current = null;
+                              updateUrl(cityId, nextRoute, false);
+                            }}
                             className="h-9 w-full appearance-none rounded-md border border-foreground/30 bg-background pl-3 pr-8 text-[13px] font-semibold outline-none focus:border-foreground"
                             data-testid="select-route-filter"
                             aria-label="Route filter"
                           >
-                            <option value="">All live routes</option>
+                            <option value="">No route selected</option>
                             {(routesQuery.data ?? []).slice(0, 80).map((r) => (
                               <option key={r.route} value={r.route}>
                                 Route {r.route} ({r.activeBuses} live)
