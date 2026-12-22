@@ -1,4 +1,4 @@
-# Synquify — Your favorite desi bus route tracker
+# Synquify — Your favorite open-source desi bus route tracker
 
 **Synquify** is a minimalistic, read-only, privacy-first live bus tracking and optimal route-finding web application built on open real-time GTFS-RT transit feeds across major Indian cities.
 
@@ -83,4 +83,4 @@ pnpm --filter @workspace/synquify run dev
 
 ---
 
-*Synquify - Your favorite desi bus route tracker | Made with ❤️ by [karthikramesh55](https://github.com/karthikramesh55)*
+*Synquify - Your favorite open-source desi bus route tracker | Made with ❤️ by [karthikramesh55](https://github.com/karthikramesh55) | 6 city feeds supported so far | More city feeds coming soon*

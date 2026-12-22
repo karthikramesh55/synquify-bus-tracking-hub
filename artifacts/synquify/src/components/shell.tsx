@@ -1,6 +1,10 @@
 import type { ReactNode } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { Navigation } from "lucide-react";
+import {
+  useListLiveCities,
+  getListLiveCitiesQueryKey,
+} from "@workspace/api-client-react";
 import { cn } from "@/lib/utils";
 
 const NAV = [
@@ -23,17 +27,17 @@ export function Wordmark() {
         aria-hidden="true"
         data-testid="icon-header-bus"
       >
-        <rect x="13" y="2" width="14" height="3" rx="1.5" fill="#111111" />
-        <rect x="3" y="4.5" width="38" height="17" rx="5.5" fill="#111111" stroke="#111111" strokeWidth="2" />
-        <rect x="7" y="8" width="6.5" height="6" rx="1.5" fill="#f7f7f5" />
-        <rect x="15.5" y="8" width="6.5" height="6" rx="1.5" fill="#f7f7f5" />
-        <rect x="24" y="8" width="6.5" height="6" rx="1.5" fill="#f7f7f5" />
-        <path d="M32.5 8H36C37.5 8 38.5 9.1 38.5 10.6V14H32.5V8Z" fill="#f7f7f5" />
-        <line x1="6" y1="17.2" x2="38" y2="17.2" stroke="#f7f7f5" strokeWidth="1.2" strokeOpacity="0.45" />
+        <rect x="13" y="2" width="14" height="3" rx="1.5" fill="#14532d" />
+        <rect x="3" y="4.5" width="38" height="17" rx="5.5" fill="#16a34a" stroke="#14532d" strokeWidth="2" />
+        <rect x="7" y="8" width="6.5" height="6" rx="1.5" fill="#ffffff" />
+        <rect x="15.5" y="8" width="6.5" height="6" rx="1.5" fill="#ffffff" />
+        <rect x="24" y="8" width="6.5" height="6" rx="1.5" fill="#ffffff" />
+        <path d="M32.5 8H36C37.5 8 38.5 9.1 38.5 10.6V14H32.5V8Z" fill="#ffffff" />
+        <line x1="6" y1="17.2" x2="38" y2="17.2" stroke="#ffffff" strokeWidth="1.2" strokeOpacity="0.45" />
         <circle cx="38.5" cy="17.2" r="1.4" fill="#ffffff" />
-        <circle cx="12.5" cy="22" r="4.2" fill="#111111" stroke="#f7f7f5" strokeWidth="1.4" />
+        <circle cx="12.5" cy="22" r="4.2" fill="#14532d" stroke="#f7f7f5" strokeWidth="1.4" />
         <circle cx="12.5" cy="22" r="1.5" fill="#f7f7f5" />
-        <circle cx="31.5" cy="22" r="4.2" fill="#111111" stroke="#f7f7f5" strokeWidth="1.4" />
+        <circle cx="31.5" cy="22" r="4.2" fill="#14532d" stroke="#f7f7f5" strokeWidth="1.4" />
         <circle cx="31.5" cy="22" r="1.5" fill="#f7f7f5" />
       </svg>
     </Link>
@@ -45,6 +49,11 @@ export function Shell({ children }: { children: ReactNode }) {
   const search = useSearch();
   const params = new URLSearchParams(search);
   const plannerActive = loc === "/" && params.get("plan") === "1";
+
+  const citiesQuery = useListLiveCities({
+    query: { queryKey: getListLiveCitiesQueryKey() },
+  });
+  const cityCount = citiesQuery.data?.length ?? 6;
 
   const handleTogglePlanner = () => {
     const next = new URLSearchParams(search);
@@ -101,7 +110,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </header>
       <main className="flex flex-1 flex-col">{children}</main>
       <footer className="border-t border-foreground/10 bg-background px-4 py-2.5 text-center text-[12px] text-muted-foreground">
-        Synquify - Your favorite desi bus route tracker | Made with ❤️ by{" "}
+        Synquify - Your favorite open-source desi bus route tracker | Made with ❤️ by{" "}
         <a
           href="https://github.com/karthikramesh55"
           target="_blank"
@@ -110,7 +119,8 @@ export function Shell({ children }: { children: ReactNode }) {
           data-testid="link-footer-author"
         >
           karthikramesh55
-        </a>
+        </a>{" "}
+        | {cityCount} city feeds supported so far | More city feeds coming soon
       </footer>
     </div>
   );
