@@ -534,18 +534,6 @@ export function TripPlannerPanel({
                     <span>{plan.fallbackNote}</span>
                   </div>
                 )}
-                {plan.from && plan.to && (
-                  <div className="rounded border border-foreground/10 bg-foreground/[0.025] px-2.5 py-2 text-[11px]">
-                    <div className="flex items-center gap-1.5 font-medium">
-                      <span className="h-2 w-2 rounded-full bg-green-600" />
-                      <span className="truncate">{plan.from.name}</span>
-                    </div>
-                    <div className="mt-1 flex items-center gap-1.5 font-semibold">
-                      <span className="h-2 w-2 rounded-full bg-foreground" />
-                      <span className="truncate">{plan.to.name}</span>
-                    </div>
-                  </div>
-                )}
 
                 {plan.options.map((opt, idx) => {
                   const isActiveOption = idx === selectedOptionIndex;
