@@ -347,7 +347,8 @@ export default function MapPage() {
     stepSec: 5,
     clientReceivedMs: Date.now(),
   });
-  const lastCityRef = useRef<string>(cityId);
+  const lastCityRef = useRef<string | null>(null);
+  const autoFitRouteKeyRef = useRef<string | null>(null);
 
   const selectedIdRef = useRef(selectedId);
   selectedIdRef.current = selectedId;
@@ -525,13 +526,24 @@ export default function MapPage() {
     };
   }, []);
 
-  // Recenter map cleanly when user switches live city
+  // Center map cleanly on initial city mount (e.g. navigating from /routes?city=...)
+  // and whenever the user switches live city
   useEffect(() => {
     const m = map.current;
     const targetCity = citiesQuery.data?.find((c) => c.id === cityId);
     if (!m || !targetCity) return;
+
+    if (lastCityRef.current === null) {
+      lastCityRef.current = cityId;
+      m.setView([targetCity.centerLat, targetCity.centerLng], targetCity.defaultZoom, {
+        animate: false,
+      });
+      return;
+    }
+
     if (lastCityRef.current !== cityId) {
       lastCityRef.current = cityId;
+      autoFitRouteKeyRef.current = null;
       setSelectedId(null);
       setSelectedBusSnapshot(null);
       setSelectedStop(null);
@@ -547,6 +559,27 @@ export default function MapPage() {
       });
     }
   }, [cityId, citiesQuery.data]);
+
+  // When arriving on a route filter (e.g. from /routes), frame its live buses in view once loaded
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !routeFilter || activePlan || selectedStop) {
+      if (!routeFilter) autoFitRouteKeyRef.current = null;
+      return;
+    }
+    const key = `${cityId}:${routeFilter}`;
+    if (autoFitRouteKeyRef.current === key) return;
+    const matching = buses.filter((b) => b.cityId === cityId);
+    if (matching.length === 0) return;
+
+    autoFitRouteKeyRef.current = key;
+    if (matching.length === 1) {
+      m.setView([matching[0].lat, matching[0].lng], 14, { animate: true });
+    } else {
+      const latLngs = matching.map((b) => [b.lat, b.lng] as [number, number]);
+      m.fitBounds(L.latLngBounds(latLngs), { padding: [64, 64], maxZoom: 14 });
+    }
+  }, [cityId, routeFilter, buses, activePlan, selectedStop]);
 
   // Draw the hovered or selected bus's real upcoming road-following route trajectory
   useEffect(() => {

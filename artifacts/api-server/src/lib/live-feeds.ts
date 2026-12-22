@@ -276,8 +276,19 @@ function normalizeLiveNow(
 function normalizeGtfsEntities(
   city: LiveCityConfig,
   entities: RawGtfsEntity[],
+  headerTimestamp?: string | number,
 ): { buses: NormalizedLiveBus[]; snapshotEpochSec: number; stepSec: number } {
   const nowSec = Math.floor(Date.now() / 1000);
+  const parsedHeaderTs = headerTimestamp != null ? Number(headerTimestamp) : NaN;
+  const validHeaderTs =
+    Number.isFinite(parsedHeaderTs) && parsedHeaderTs > 1_600_000_000
+      ? parsedHeaderTs
+      : null;
+  // When an upstream GTFS-RT snapshot is older than the 15-minute wall-clock window
+  // (e.g. Pune PMPML cached snapshot), evaluate vehicle freshness relative to the
+  // snapshot's own header timestamp so active routes/buses still render instead of empty.
+  const useSnapshotClock = validHeaderTs !== null && nowSec - validHeaderTs > 900;
+  const refSec = useSnapshotClock ? validHeaderTs : nowSec;
   const out: NormalizedLiveBus[] = [];
 
   for (const entity of entities) {
@@ -289,14 +300,18 @@ function normalizeGtfsEntities(
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
     if (lat < 5 || lat > 38 || lng < 67 || lng > 98) continue;
 
+    const rawRouteId = v.trip?.routeId?.trim();
+    if (!rawRouteId) continue;
+
     const rawId = v.vehicle?.id || entity.id || `${lat.toFixed(4)}-${lng.toFixed(4)}`;
     const vehicleLabel = v.vehicle?.label || v.vehicle?.licensePlate || rawId;
-    const route = cleanRouteLabel(v.trip?.routeId, vehicleLabel);
+    const route = cleanRouteLabel(rawRouteId, vehicleLabel);
 
-    const rawTs = v.timestamp != null ? Number(v.timestamp) : nowSec;
-    const tsSec = Number.isFinite(rawTs) && rawTs > 1_600_000_000 ? rawTs : nowSec;
-    const updatedSecondsAgo = Math.max(0, Math.min(3600, nowSec - tsSec));
-    if (updatedSecondsAgo > 900) continue;
+    const rawTs = v.timestamp != null ? Number(v.timestamp) : refSec;
+    const tsSec = Number.isFinite(rawTs) && rawTs > 1_600_000_000 ? rawTs : refSec;
+    const ageRelativeToRef = Math.max(0, refSec - tsSec);
+    if (ageRelativeToRef > 900) continue;
+    const updatedSecondsAgo = Math.max(0, Math.min(3600, ageRelativeToRef));
 
     const bearing =
       pos.bearing != null && Number.isFinite(Number(pos.bearing))
@@ -329,7 +344,7 @@ function normalizeGtfsEntities(
     });
   }
 
-  return { buses: out, snapshotEpochSec: nowSec, stepSec: 5 };
+  return { buses: out, snapshotEpochSec: refSec, stepSec: 5 };
 }
 
 export async function getCityLiveFeed(cityId: string): Promise<CachedCityFeed> {
@@ -405,10 +420,14 @@ export async function getCityLiveFeed(cityId: string): Promise<CachedCityFeed> {
 
           normalized = normalizeLiveNow(city, payload, routeByVehicleReg);
         } else {
-          const payload = (await response.json()) as { entity?: RawGtfsEntity[] };
+          const payload = (await response.json()) as {
+            header?: { timestamp?: string | number };
+            entity?: RawGtfsEntity[];
+          };
           normalized = normalizeGtfsEntities(
             city,
             Array.isArray(payload.entity) ? payload.entity : [],
+            payload.header?.timestamp,
           );
         }
 
