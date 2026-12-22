@@ -223,7 +223,7 @@ export function BusJourneyProgress({
                               : "text-foreground/85",
                           )}
                         >
-                          ~{stop.etaMin}m
+                          ~{stop.etaMin}min
                         </span>
                         <span className="mt-0.5 text-[10px] font-medium text-muted-foreground">
                           {formatEtaClockIst(stop.etaMin)}

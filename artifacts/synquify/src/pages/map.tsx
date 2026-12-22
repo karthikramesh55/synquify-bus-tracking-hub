@@ -1271,7 +1271,7 @@ export default function MapPage() {
         fillOpacity: 1,
       })
         .bindTooltip(
-          `${s.sequence}. ${escapeHtmlText(s.name)}${s.status === "passed" ? " (Covered)" : s.status === "current" ? " (Bus here)" : s.etaMin != null ? ` (~${s.etaMin}m)` : ""}`,
+          `${s.sequence}. ${escapeHtmlText(s.name)}${s.status === "passed" ? " (Covered)" : s.status === "current" ? " (Bus here)" : s.etaMin != null ? ` (~${s.etaMin}min)` : ""}`,
           { direction: "top", offset: [0, -6] },
         )
         .addTo(sl);
@@ -2413,7 +2413,7 @@ export default function MapPage() {
                 </div>
                 <div className="mt-0.5 truncate text-[11px] text-muted-foreground tnum">
                   {nextStop
-                    ? `Next: ${nextStop.name}${nextStop.etaMin != null ? ` (~${nextStop.etaMin}m)` : ""}`
+                    ? `Next: ${nextStop.name}${nextStop.etaMin != null ? ` (~${nextStop.etaMin}min)` : ""}`
                     : `${activeCity?.name ?? "Live"} · Ping ${formatSecondsAgo(selected.updatedSecondsAgo)}`}
                 </div>
               </div>
