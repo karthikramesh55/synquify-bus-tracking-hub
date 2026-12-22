@@ -1,57 +1,86 @@
-# Synquify — Privacy-First Anonymous Live Transit Check-Ins
+# Synquify — Your favorite desi bus route tracker
 
-Synquify is a minimalistic, mobile-friendly crowdsourced bus and transit check-in web application (preconfigured for **Coimbatore**). Commuters can view live bus reports on an interactive OpenStreetMap/Leaflet map and submit anonymous one-tap check-ins without accounts, tracking, or personal data.
-
----
-
-## How Privacy Is Enforced
-
-Synquify enforces privacy structurally across the UI, API, and PostgreSQL schema:
-
-1. **Zero PII & Zero Accounts**
-   - No login, signup, email, phone number, name, cookies, or device fingerprinting anywhere in the stack.
-   - The `checkins` PostgreSQL table (`lib/db/src/schema/checkins.ts`) contains no user ID, IP, session, or hash columns.
-
-2. **Coordinate Grid Snapping (~50–100m Location Fuzzing)**
-   - Before any check-in is persisted or returned, `fuzzCoordinates()` in `artifacts/api-server/src/lib/privacy.ts` snaps both latitude and longitude to **3 decimal places** (`Math.round(coord * 1000) / 1000`).
-   - Exact home, workplace, or standing locations are discarded immediately and never stored.
-   - Browser GPS is strictly on-demand (single `getCurrentPosition` read only when the commuter taps the location button; never background tracking).
-
-3. **Ephemeral Daily-Rotating HMAC-SHA256 Rate Limiting**
-   - Spam prevention uses an in-memory `HMAC-SHA256(clientIp, dailyRandomSalt)` hash in `artifacts/api-server/src/lib/privacy.ts`.
-   - The 32-byte random salt rotates automatically at UTC midnight and wipes all prior-day buckets from memory.
-   - Raw IPs and hashes are never logged, written to disk, or stored in PostgreSQL.
-
-4. **Automatic Short Data Retention (50-Minute TTL)**
-   - Every check-in receives an `expires_at` timestamp 50 minutes after creation.
-   - Expired rows and community-flagged rows (`outdated_votes >= 3`) are purged from PostgreSQL so long-term movement histories never exist.
-
-5. **No Free-Text Input**
-   - All check-in fields (`route`, `status`, `crowdLevel`, `direction`) are strictly validated against predefined allowlists and OpenAPI/Zod enums so commuters cannot accidentally submit personal information.
+**Synquify** is a minimalistic, read-only, privacy-first live bus tracking and optimal route-finding web application built on open real-time GTFS-RT transit feeds across major Indian cities.
 
 ---
 
-## Customizing City Center & Route List
+## Currently Supported Cities
 
-All geographic and route defaults live in a single file:
+| City | Transit Operator | Feed Type |
+| :--- | :--- | :--- |
+| **Chennai** | MTC | Open GTFS-RT Live GPS |
+| **Bengaluru** | BMTC | Open GTFS-RT Live GPS |
+| **Delhi** | DTC & Cluster | Open GTFS-RT Live GPS |
+| **Mumbai** | BEST & MMR | Open GTFS-RT Live GPS |
+| **Pune** | PMPML | Open GTFS-RT Live GPS |
+| **Ahmedabad** | AMTS | Open GTFS-RT Live GPS |
 
-`artifacts/api-server/src/lib/transit-config.ts`
+---
 
-1. **Change the city center and bounding box:**
-   Update `CITY_CONFIG.name`, `CITY_CONFIG.centerLat`, `CITY_CONFIG.centerLng`, and `CITY_CONFIG.bounds` (latitude/longitude min/max for your metro area).
-2. **Customize the bus routes:**
-   Replace the entries in `PREDEFINED_ROUTES` with your city's route codes, display names, and corridors. The frontend route picker and `/routes` directory fetch this list dynamically from `GET /api/routes`.
-3. **Customize neighborhood labels:**
-   Update `CITY_LANDMARKS` with major hubs/neighborhoods in your city so fuzzed coordinates automatically map to familiar area names.
-4. **Adjust retention or moderation thresholds:**
-   Modify `CITY_CONFIG.ttlMinutes` (default `50`) or `CITY_CONFIG.outdatedThreshold` (default `3`).
+## Key Features
+
+### 1. Search-First Live Map (`/`)
+- **Zero default clutter**: Opens on a clean monochrome OpenStreetMap/Leaflet canvas with an instruction overlay prompting you to search for a route, bus ID, or bus stop — displaying only the live buses serving your selection.
+- **Unified City + Search Bar & Filters**: Switch cities, search routes/buses/stops city-wide with live autocomplete, and filter by route, vehicle status (**All / Moving / Stopped**), or live GPS motion inside a compact **Filters** popover.
+- **Smooth Road-Snapped 60fps Bus Motion**: Live bus markers glide smoothly along real street-snapped GTFS tracks using server UTC timestamps, with pause-on-hover telemetry cards (route, vehicle ID, heading, speed, GPS fix freshness, and accessibility info).
+
+### 2. Optimal Bus Route Finder (**Find your optimal bus route**)
+- **Source → Destination Stop Routing**: Enter any source and destination bus stop with live autocomplete (plus one-click swap) to rank the fastest bus routes by total travel time and fewest transfers.
+- **Real Road-Following Route Tracing**: Draws actual OpenStreetMap road geometry (via OSRM) for every bus leg and dotted street paths for walking segments, along with intermediate stop markers and tooltips.
+- **Corresponding Live Buses**: Automatically attaches and displays the active live buses currently operating each recommended leg (including same-stretch fallback routes), with one-click **Track Bus** focus.
+- **Departure Time & Late-Night Fallback**: Supports an optional `HH:MM` IST departure time selector and automatically falls back to the next daytime schedule (08:00 IST) with a clear notice when no buses are running at late-night hours.
+
+### 3. Live Bus Journey & Stop Progress
+- Clicking any live bus highlights the bus and its full road-snapped route in green (solid green for covered stops, dashed green for upcoming stops) and opens a detail pane with ordered stops, ETAs, journey progress bar, and vehicle attributes (service tier, AC, electric, low-floor).
+
+### 4. Live Routes Directory (`/routes`)
+- Browse active routes ranked by live vehicle count, moving/stopped breakdown, and freshest GPS ping, or search by route number or bus stop name to jump straight onto the live map.
+
+### 5. Privacy-First, Read-Only Design (`/privacy`)
+- **Zero accounts, zero login, zero tracking**: No cookies, analytics trackers, user profiles, or personal location storage.
+- **Strictly read-only**: Consumes public GTFS-RT transit feeds without collecting commuter data.
+
+---
+
+## Architecture & Stack
+
+Synquify is organized as a **pnpm TypeScript monorepo**:
+
+- `artifacts/synquify` — React + Vite + Tailwind CSS + Leaflet frontend (Inter & JetBrains Mono monochrome UI)
+- `artifacts/api-server` — Express 5 API server with gzip compression, stale-while-revalidate caching, bounded LRU caches, rate limiting, and OpenAPI/Zod validation
+- `lib/api-spec` — OpenAPI 3.1 contract + Orval codegen for typed React Query hooks (`lib/api-client-react`) and Zod schemas (`lib/api-zod`)
 
 ---
 
 ## API Endpoints
 
-- `GET /api/checkins` — Active, non-expired, fuzzed check-ins (supports optional `?route=` and `?status=` query filters).
-- `POST /api/checkins` — Validates predefined inputs, fuzzes coordinates, checks ephemeral HMAC rate limit, and stores check-in with `expires_at`.
-- `POST /api/checkins/:id/expire` — Increments community outdated votes and deletes the check-in once the threshold is reached.
-- `GET /api/routes` — Returns predefined routes with live active counts and 10-minute confidence pulse.
-- `GET /api/summary` — Returns anonymous city-wide aggregates and privacy configuration parameters.
+- `GET /api/live/cities` — Lists all supported live-feed cities and default map viewports.
+- `GET /api/live/buses` — Live route-tracked bus positions (supports `?city=`, comma-separated `?route=`, `?q=`, `?status=`, and viewport bounds).
+- `GET /api/live/routes` — Active routes for a city ranked by live bus count and freshness.
+- `GET /api/live/bus-journey` — Ordered stops, covered/remaining progress, vehicle attributes, and road-snapped `routePath` for a selected bus.
+- `GET /api/live/stops` — Autocomplete search for transit stops within a city.
+- `GET /api/live/stop-buses` — Live routes and approaching buses serving a selected stop.
+- `GET /api/live/plan-trip` — Fastest source-to-destination bus routes (`?city=`, `?from=`, `?to=`, optional `?time=HH:MM`) with road-snapped paths, live buses, and automatic daytime fallback.
+
+---
+
+## Local Development
+
+```bash
+# Install dependencies
+pnpm install
+
+# Regenerate typed API client & Zod schemas from OpenAPI spec
+pnpm --filter @workspace/api-spec run codegen
+
+# Typecheck the entire monorepo
+pnpm run typecheck
+
+# Run API server and web app
+pnpm --filter @workspace/api-server run dev
+pnpm --filter @workspace/synquify run dev
+```
+
+---
+
+*Synquify - Your favorite desi bus route tracker | Made with ❤️ by [operatzi](https://x.com/operatzi)*
