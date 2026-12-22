@@ -9,6 +9,17 @@ interface BusJourneyProgressProps {
   onFocusStop?: (stop: BusJourneyStop) => void;
 }
 
+function formatEtaClockIst(etaMin: number): string {
+  const targetMs = Date.now() + Math.max(0, etaMin) * 60_000;
+  // Convert UTC timestamp to IST (UTC+5:30)
+  const ist = new Date(targetMs + 5.5 * 3600_000);
+  const h24 = ist.getUTCHours();
+  const min = ist.getUTCMinutes();
+  const period = h24 >= 12 ? "PM" : "AM";
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  return `${String(h12).padStart(2, "0")}:${String(min).padStart(2, "0")} ${period}`;
+}
+
 export function BusJourneyProgress({
   journey,
   isLoading,
@@ -195,24 +206,31 @@ export function BusJourneyProgress({
                     </span>
                   </span>
 
-                  <span
-                    className={cn(
-                      "shrink-0 font-mono text-[11px] font-semibold tnum",
-                      isCurrent
-                        ? "rounded-sm bg-background px-1.5 py-0.5 text-[10px] font-bold uppercase text-foreground"
-                        : isNext
-                          ? "rounded-sm bg-foreground px-1.5 py-0.5 text-[10px] font-bold text-background"
-                          : "text-muted-foreground",
-                    )}
-                  >
+                  <span className="shrink-0 text-right font-mono tnum">
                     {isPassed ? (
-                      <MapPin className="h-3 w-3 opacity-35" />
+                      <MapPin className="ml-auto h-3 w-3 opacity-35" />
                     ) : isCurrent ? (
-                      "NOW"
+                      <span className="inline-block rounded-sm bg-background px-1.5 py-0.5 text-[10px] font-bold uppercase text-foreground">
+                        NOW
+                      </span>
                     ) : stop.etaMin != null ? (
-                      `~${stop.etaMin}m`
+                      <span className="flex flex-col items-end leading-tight">
+                        <span
+                          className={cn(
+                            "text-[11px] font-semibold",
+                            isNext
+                              ? "rounded-sm bg-foreground px-1.5 py-0.5 text-[10px] font-bold text-background"
+                              : "text-foreground/85",
+                          )}
+                        >
+                          ~{stop.etaMin}m
+                        </span>
+                        <span className="mt-0.5 text-[10px] font-medium text-muted-foreground">
+                          {formatEtaClockIst(stop.etaMin)}
+                        </span>
+                      </span>
                     ) : (
-                      "—"
+                      <span className="text-[11px] text-muted-foreground">—</span>
                     )}
                   </span>
                 </button>
