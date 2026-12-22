@@ -82,13 +82,13 @@ export function Shell({ children }: { children: ReactNode }) {
       <footer className="border-t border-foreground/10 bg-background px-4 py-2.5 text-center text-[12px] text-muted-foreground">
         Synquify - Your favorite desi bus route tracker | Made with ❤️ by{" "}
         <a
-          href="https://x.com/operatzi"
+          href="https://github.com/karthikramesh55"
           target="_blank"
           rel="noopener noreferrer"
           className="font-semibold text-foreground underline underline-offset-2 transition-opacity hover:opacity-75"
-          data-testid="link-footer-operatzi"
+          data-testid="link-footer-author"
         >
-          operatzi
+          karthikramesh55
         </a>
       </footer>
     </div>
