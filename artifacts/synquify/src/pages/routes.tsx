@@ -50,11 +50,14 @@ export default function RoutesPage() {
     setDebouncedQ("");
   }, [cityId]);
 
+  const cityReady = Boolean(citiesQuery.data && citiesQuery.data.length > 0);
+
   const routesQuery = useListLiveRoutes(
     { city: cityId },
     {
       query: {
         queryKey: getListLiveRoutesQueryKey({ city: cityId }),
+        enabled: cityReady,
         refetchInterval: 20_000,
       },
     },

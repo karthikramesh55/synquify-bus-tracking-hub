@@ -314,10 +314,12 @@ export default function MapPage() {
     [cityId, effectiveRouteFilter, status, bounds],
   );
 
+  const cityReady = Boolean(citiesQuery.data && citiesQuery.data.length > 0);
+
   const busesQuery = useListLiveBuses(busParams, {
     query: {
       queryKey: getListLiveBusesQueryKey(busParams),
-      enabled: Boolean(effectiveRouteFilter),
+      enabled: cityReady && Boolean(effectiveRouteFilter),
       refetchInterval: LIVE_REFRESH_MS,
       placeholderData: (prev) => (effectiveRouteFilter ? prev : undefined),
     },
@@ -355,6 +357,7 @@ export default function MapPage() {
     {
       query: {
         queryKey: getListLiveRoutesQueryKey({ city: cityId }),
+        enabled: cityReady,
         refetchInterval: 30_000,
       },
     },
