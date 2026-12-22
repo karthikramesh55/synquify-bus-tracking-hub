@@ -20,6 +20,10 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import {
+  MobileBottomSheet,
+  type MobileSheetSnap,
+} from "@/components/mobile-bottom-sheet";
 
 interface TripPlannerPanelProps {
   cityId: string;
@@ -30,6 +34,8 @@ interface TripPlannerPanelProps {
   onTrackLiveBus: (leg: TripPlanLeg) => void;
   onFilterRoute: (route: string) => void;
   onClose: () => void;
+  mobileSnap: MobileSheetSnap;
+  onMobileSnapChange: (snap: MobileSheetSnap) => void;
 }
 
 export function TripPlannerPanel({
@@ -41,6 +47,8 @@ export function TripPlannerPanel({
   onTrackLiveBus,
   onFilterRoute,
   onClose,
+  mobileSnap,
+  onMobileSnapChange,
 }: TripPlannerPanelProps) {
   const sourceInputRef = useRef<HTMLInputElement>(null);
   const [fromInput, setFromInput] = useState("");
@@ -55,8 +63,9 @@ export function TripPlannerPanel({
     time?: string;
   } | null>(null);
 
-  // Smoothly focus the source stop input when the planner opens
+  // Smoothly focus the source stop input on desktop only (avoid popping mobile keyboard over the live map on open)
   useEffect(() => {
+    if (typeof window !== "undefined" && window.innerWidth < 768) return;
     const t = setTimeout(() => sourceInputRef.current?.focus(), 120);
     return () => clearTimeout(t);
   }, []);
@@ -209,21 +218,58 @@ export function TripPlannerPanel({
   };
 
   const plan = planQuery.data;
+  const activeOption = plan?.options?.[selectedOptionIndex] ?? plan?.options?.[0];
+
+  const mobileHeader = (
+    <div className="min-w-0">
+      <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[.1em] text-muted-foreground">
+        <Navigation className="h-3 w-3 shrink-0 text-green-600" />
+        <span className="truncate">{cityName} · Optimal bus route</span>
+      </div>
+      <div className="mt-0.5 truncate text-[13px] font-extrabold tracking-[-0.02em] text-foreground">
+        {submitted?.from && submitted?.to
+          ? `${submitted.from} → ${submitted.to}`
+          : "Find your optimal bus route"}
+        {activeOption ? (
+          <span className="ml-1.5 font-mono text-[11px] font-bold text-green-700">
+            · {activeOption.totalMin}m
+          </span>
+        ) : null}
+      </div>
+    </div>
+  );
 
   return (
-    <aside
-      className="sq-panel-slide fixed inset-x-0 bottom-0 z-[1100] flex max-h-[80dvh] flex-col border-t border-foreground bg-background shadow-[0_-20px_40px_-20px_rgba(0,0,0,.3)] md:static md:max-h-[calc(100dvh-56px)] md:w-[410px] md:border-l md:border-t-0 md:shadow-none"
-      data-testid="panel-trip-planner"
+    <MobileBottomSheet
+      snap={mobileSnap}
+      onSnapChange={onMobileSnapChange}
+      mobileHeader={mobileHeader}
+      desktopWidthClass="md:w-[410px]"
+      testId="panel-trip-planner"
+      onClose={onClose}
+      className="sq-panel-slide"
+      footer={
+        <button
+          type="button"
+          onClick={onClose}
+          className="flex h-10 w-full items-center justify-center gap-2 rounded-md border border-foreground bg-background text-[13px] font-bold text-foreground transition-colors hover:bg-foreground hover:text-background"
+          data-testid="button-close-planner"
+        >
+          <X className="h-4 w-4" /> Close
+        </button>
+      }
     >
-      <div className="rise flex-1 overflow-y-auto bg-background p-5">
-        <div className="text-[11px] font-semibold uppercase tracking-[.12em] text-muted-foreground">
-          {cityName} · Fastest Bus Route
+      <div className="rise p-4 md:p-5">
+        <div className="hidden md:block">
+          <div className="text-[11px] font-semibold uppercase tracking-[.12em] text-muted-foreground">
+            {cityName} · Fastest Bus Route
+          </div>
+          <h2 className="mt-1 text-xl font-extrabold tracking-[-0.03em]">
+            Find your optimal bus route
+          </h2>
         </div>
-        <h2 className="mt-1 text-xl font-extrabold tracking-[-0.03em]">
-          Find your optimal bus route
-        </h2>
 
-        <form onSubmit={handleSubmit} className="mt-4 space-y-2.5">
+        <form onSubmit={handleSubmit} className="space-y-2.5 md:mt-4">
           {/* Source Bus Stop */}
           <div className="relative">
             <label className="mb-1 block text-[10px] font-semibold uppercase tracking-[.1em] text-muted-foreground">
@@ -687,18 +733,6 @@ export function TripPlannerPanel({
           </div>
         )}
       </div>
-
-      {/* Dedicated sticky Close button at the bottom */}
-      <div className="shrink-0 border-t border-foreground/15 bg-background px-5 py-3">
-        <button
-          type="button"
-          onClick={onClose}
-          className="flex h-10 w-full items-center justify-center gap-2 rounded-md border border-foreground bg-background text-[13px] font-bold text-foreground transition-colors hover:bg-foreground hover:text-background"
-          data-testid="button-close-planner"
-        >
-          <X className="h-4 w-4" /> Close
-        </button>
-      </div>
-    </aside>
+    </MobileBottomSheet>
   );
 }

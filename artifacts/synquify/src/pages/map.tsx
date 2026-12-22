@@ -29,6 +29,10 @@ import type {
 import { BusJourneyProgress } from "@/components/bus-journey-progress";
 import { TripPlannerPanel } from "@/components/trip-planner-panel";
 import {
+  MobileBottomSheet,
+  type MobileSheetSnap,
+} from "@/components/mobile-bottom-sheet";
+import {
   X,
   RefreshCw,
   Pause,
@@ -128,6 +132,37 @@ function escapeHtmlText(raw: string): string {
     .replace(/'/g, "&#39;");
 }
 
+/**
+ * Centers the Leaflet map on [lat, lng], offsetting downward on smartphones
+ * when a bottom sheet is open so the bus/stop lands in the visible upper map
+ * area instead of hiding behind the sheet.
+ */
+function focusPointForViewport(
+  m: L.Map,
+  lat: number,
+  lng: number,
+  zoom: number,
+  options: { animate?: boolean; duration?: number; sheetOpen?: boolean } = {},
+) {
+  const { animate = true, duration = 0.7, sheetOpen = false } = options;
+  const isMobile = typeof window !== "undefined" && window.innerWidth < 768;
+  let target: [number, number] = [lat, lng];
+
+  if (isMobile && sheetOpen) {
+    // Shift map center down by ~18% of viewport height so the target sits cleanly above the 42dvh sheet
+    const shiftY = Math.round(window.innerHeight * 0.18);
+    const projected = m.project([lat, lng], zoom);
+    const shifted = m.unproject(L.point(projected.x, projected.y + shiftY), zoom);
+    target = [shifted.lat, shifted.lng];
+  }
+
+  if (animate) {
+    m.flyTo(target, zoom, { duration });
+  } else {
+    m.setView(target, zoom, { animate: false });
+  }
+}
+
 export default function MapPage() {
   const search = useSearch();
   const [, navigate] = useLocation();
@@ -156,6 +191,7 @@ export default function MapPage() {
   const [hoverAnchor, setHoverAnchor] = useState<HoverAnchor | null>(null);
   const [motionLive, setMotionLive] = useState(true);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [mobileSheetSnap, setMobileSheetSnap] = useState<MobileSheetSnap>("half");
 
   // City-wide bus, route & stop search state
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -219,6 +255,7 @@ export default function MapPage() {
       setSelectedStop(null);
       setSearchOpen(false);
       setFiltersOpen(false);
+      setMobileSheetSnap("half");
     } else {
       setActivePlan(null);
       setSelectedOptionIndex(0);
@@ -546,10 +583,14 @@ export default function MapPage() {
     busLayer.current = L.layerGroup().addTo(m);
 
     m.on("click", () => {
-      // Keep the selected bus detail pane open until the user clicks the Close button
+      // Keep the selected bus detail pane open until the user clicks Close;
+      // on smartphones, minimize an expanded bottom sheet to `peek` so the user can view the live map freely.
       setSearchOpen(false);
       setSearchPromptActive(false);
       setFiltersOpen(false);
+      if (typeof window !== "undefined" && window.innerWidth < 768) {
+        setMobileSheetSnap((prev) => (prev === "peek" ? prev : "peek"));
+      }
     });
 
     let boundsTimer: ReturnType<typeof setTimeout> | null = null;
@@ -661,9 +702,13 @@ export default function MapPage() {
         setActivePlan(null);
         setSelectedId(liveMatch.id);
         setSelectedBusSnapshot(liveMatch);
+        setMobileSheetSnap("half");
         setSearchText(liveMatch.route);
         if (map.current) {
-          map.current.setView([liveMatch.lat, liveMatch.lng], 15, { animate: true });
+          focusPointForViewport(map.current, liveMatch.lat, liveMatch.lng, 15, {
+            animate: true,
+            sheetOpen: true,
+          });
         }
       }
       return;
@@ -701,9 +746,13 @@ export default function MapPage() {
       setActivePlan(null);
       setSelectedId(synthetic.id);
       setSelectedBusSnapshot(synthetic);
+      setMobileSheetSnap("half");
       if (routeFilter) setSearchText(routeFilter);
       if (map.current) {
-        map.current.setView([busParamLat, busParamLng], 15, { animate: false });
+        focusPointForViewport(map.current, busParamLat, busParamLng, 15, {
+          animate: false,
+          sheetOpen: true,
+        });
       }
     }
   }, [
@@ -866,7 +915,16 @@ export default function MapPage() {
           const latest = busesRef.current.find((item) => item.id === bus.id) ?? bus;
           setSelectedId(bus.id);
           setSelectedBusSnapshot(latest);
+          setMobileSheetSnap("half");
           setSearchOpen(false);
+          if (map.current && typeof window !== "undefined" && window.innerWidth < 768) {
+            const z = Math.max(map.current.getZoom(), 14);
+            focusPointForViewport(map.current, latest.lat, latest.lng, z, {
+              animate: true,
+              duration: 0.45,
+              sheetOpen: true,
+            });
+          }
         });
 
         mk.on("mouseover", () => {
@@ -1314,8 +1372,13 @@ export default function MapPage() {
       };
       setSelectedId(synthetic.id);
       setSelectedBusSnapshot(synthetic);
+      setMobileSheetSnap("half");
       if (map.current) {
-        map.current.flyTo([leg.liveLat, leg.liveLng], 15, { duration: 0.7 });
+        focusPointForViewport(map.current, leg.liveLat, leg.liveLng, 15, {
+          animate: true,
+          duration: 0.7,
+          sheetOpen: true,
+        });
       }
     }
   };
@@ -1331,8 +1394,13 @@ export default function MapPage() {
     updateUrl(cityId, bus.route, false);
     setSelectedId(bus.id);
     setSelectedBusSnapshot(bus);
+    setMobileSheetSnap("half");
     if (map.current) {
-      map.current.flyTo([bus.lat, bus.lng], 15, { duration: 0.7 });
+      focusPointForViewport(map.current, bus.lat, bus.lng, 15, {
+        animate: true,
+        duration: 0.7,
+        sheetOpen: true,
+      });
     }
   };
 
@@ -1345,10 +1413,15 @@ export default function MapPage() {
     setSelectedId(null);
     setSelectedBusSnapshot(null);
     setSelectedStop(stop);
+    setMobileSheetSnap("half");
     setSearchText(stop.name);
     if (routeFilter || plannerOpen) updateUrl(cityId, undefined, false);
     if (map.current) {
-      map.current.flyTo([stop.lat, stop.lng], 15, { duration: 0.7 });
+      focusPointForViewport(map.current, stop.lat, stop.lng, 15, {
+        animate: true,
+        duration: 0.7,
+        sheetOpen: true,
+      });
     }
   };
 
@@ -1381,8 +1454,13 @@ export default function MapPage() {
       };
       setSelectedId(synthetic.id);
       setSelectedBusSnapshot(synthetic);
+      setMobileSheetSnap("half");
       if (map.current) {
-        map.current.flyTo([stopBus.lat, stopBus.lng], 15, { duration: 0.7 });
+        focusPointForViewport(map.current, stopBus.lat, stopBus.lng, 15, {
+          animate: true,
+          duration: 0.7,
+          sheetOpen: true,
+        });
       }
     }
   };
@@ -1537,7 +1615,7 @@ export default function MapPage() {
         )}
 
         {/* Decluttered Top HUD: Unified City + Search + Filters Bar */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-[500] space-y-2 p-3">
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-[500] space-y-1.5 p-2 sm:space-y-2 sm:p-3">
           <div className="pointer-events-auto flex flex-wrap items-center gap-2">
             {/* Unified monochrome bar: City selector | Search input */}
             <div
@@ -2021,8 +2099,13 @@ export default function MapPage() {
           </div>
         )}
 
-        {/* Quiet bottom-right live fleet status badge */}
-        <div className="pointer-events-none absolute bottom-7 right-3 z-[450]">
+        {/* Quiet bottom-right live fleet status badge (hidden on mobile when a bottom sheet is open so it never overlaps) */}
+        <div
+          className={cn(
+            "pointer-events-none absolute bottom-7 right-3 z-[450]",
+            (selected || selectedStop || plannerOpen) && "hidden md:block",
+          )}
+        >
           <div className="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-foreground/95 px-3 py-1.5 text-[11px] font-medium text-background shadow-md backdrop-blur-sm">
             <span className="h-1.5 w-1.5 rounded-full bg-green-400 live-dot" />
             <span className="tnum" data-testid="text-active-count">
@@ -2052,24 +2135,61 @@ export default function MapPage() {
           cityName={activeCity?.name ?? cityId}
           selectedOptionIndex={selectedOptionIndex}
           onSelectOptionIndex={handleSelectPlanOption}
-          onPlanResolved={handlePlanResolved}
+          onPlanResolved={(plan) => {
+            handlePlanResolved(plan);
+            if (plan && plan.options.length > 0) {
+              setMobileSheetSnap("half");
+            }
+          }}
           onTrackLiveBus={handleTrackPlanBus}
           onFilterRoute={(rt) => {
             closePlanner();
             jumpToRoute(rt);
           }}
           onClose={closePlanner}
+          mobileSnap={mobileSheetSnap}
+          onMobileSnapChange={setMobileSheetSnap}
         />
       )}
 
       {/* Selected Stop Serving Routes & Live Buses Side Panel */}
       {selectedStop && !selected && !plannerOpen && (
-        <aside className="fixed inset-x-0 bottom-0 z-[1100] flex max-h-[75dvh] flex-col border-t border-foreground bg-background shadow-[0_-20px_40px_-20px_rgba(0,0,0,.3)] md:static md:max-h-[calc(100dvh-56px)] md:w-[400px] md:border-l md:border-t-0 md:shadow-none">
-          <div
-            className="rise flex-1 overflow-y-auto bg-background p-5"
-            data-testid="panel-stop-buses"
-          >
-            <div className="flex items-start justify-between gap-2">
+        <MobileBottomSheet
+          snap={mobileSheetSnap}
+          onSnapChange={setMobileSheetSnap}
+          testId="panel-stop-buses-sheet"
+          onClose={() => setSelectedStop(null)}
+          mobileHeader={
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[.1em] text-muted-foreground">
+                <MapPin className="h-3 w-3 shrink-0 text-green-600" />
+                <span className="truncate">{activeCity?.name} · Bus Stop</span>
+              </div>
+              <div className="mt-0.5 flex items-center gap-2">
+                <span className="truncate text-[14px] font-extrabold tracking-[-0.02em] text-foreground">
+                  {stopBusesQuery.data?.stop.name ?? selectedStop.name}
+                </span>
+                {stopBusesQuery.data && (
+                  <span className="shrink-0 rounded-full bg-green-600/12 px-2 py-0.5 font-mono text-[10px] font-bold text-green-700 tnum">
+                    {stopBusesQuery.data.buses.length} live
+                  </span>
+                )}
+              </div>
+            </div>
+          }
+          footer={
+            <button
+              type="button"
+              onClick={() => setSelectedStop(null)}
+              className="flex h-10 w-full items-center justify-center gap-2 rounded-md border border-foreground bg-background text-[13px] font-bold text-foreground transition-colors hover:bg-foreground hover:text-background"
+              data-testid="button-close-stop-panel"
+            >
+              <X className="h-4 w-4" /> Close
+            </button>
+          }
+        >
+          <div className="rise p-4 md:p-5" data-testid="panel-stop-buses">
+            <div className="hidden items-start justify-between gap-2 md:flex">
               <div>
                 <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[.12em] text-muted-foreground">
                   <MapPin className="h-3.5 w-3.5 text-foreground" />
@@ -2165,28 +2285,68 @@ export default function MapPage() {
               </>
             )}
           </div>
-
-          <div className="shrink-0 border-t border-foreground/15 bg-background px-5 py-3">
-            <button
-              type="button"
-              onClick={() => setSelectedStop(null)}
-              className="flex h-10 w-full items-center justify-center gap-2 rounded-md border border-foreground bg-background text-[13px] font-bold text-foreground transition-colors hover:bg-foreground hover:text-background"
-              data-testid="button-close-stop-panel"
-            >
-              <X className="h-4 w-4" /> Close
-            </button>
-          </div>
-        </aside>
+        </MobileBottomSheet>
       )}
 
       {/* Selected Live Bus Telemetry + Real-Time Route Stops Progress Panel */}
-      {selected && (
-        <aside className="fixed inset-x-0 bottom-0 z-[1100] flex max-h-[75dvh] flex-col border-t border-foreground bg-background shadow-[0_-20px_40px_-20px_rgba(0,0,0,.3)] md:static md:max-h-[calc(100dvh-56px)] md:w-[400px] md:border-l md:border-t-0 md:shadow-none">
+      {selected && (() => {
+        const displayRouteCode = journeyQuery.data?.available
+          ? journeyQuery.data.resolvedRoute
+          : selected.route;
+        const nextStop = journeyQuery.data?.available
+          ? journeyQuery.data.stops.find((s) => s.status === "next")
+          : undefined;
+        const closeBusDetail = () => {
+          setSelectedId(null);
+          setSelectedBusSnapshot(null);
+          if (busParam) {
+            handledBusParamKeyRef.current = null;
+            updateUrl(cityId, routeFilter, false);
+          }
+        };
+
+        return (
+        <MobileBottomSheet
+          snap={mobileSheetSnap}
+          onSnapChange={setMobileSheetSnap}
+          testId={`panel-bus-sheet-${selected.id}`}
+          onClose={closeBusDetail}
+          mobileHeader={
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="inline-flex h-8 min-w-11 shrink-0 items-center justify-center rounded-md bg-foreground px-2 font-mono text-[14px] font-bold text-background">
+                {displayRouteCode}
+              </span>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 truncate text-[12px] font-bold text-foreground">
+                  <span className="truncate">Bus {selected.vehicleLabel}</span>
+                  <span className="shrink-0 rounded-sm bg-green-600 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[.06em] text-white">
+                    {LIVE_STATUS_LABEL[selected.status]}
+                  </span>
+                </div>
+                <div className="mt-0.5 truncate text-[11px] text-muted-foreground tnum">
+                  {nextStop
+                    ? `Next: ${nextStop.name}${nextStop.etaMin != null ? ` (~${nextStop.etaMin}m)` : ""}`
+                    : `${activeCity?.name ?? "Live"} · Ping ${formatSecondsAgo(selected.updatedSecondsAgo)}`}
+                </div>
+              </div>
+            </div>
+          }
+          footer={
+            <button
+              type="button"
+              onClick={closeBusDetail}
+              className="flex h-10 w-full items-center justify-center gap-2 rounded-md border border-foreground bg-background text-[13px] font-bold text-foreground transition-colors hover:bg-foreground hover:text-background"
+              data-testid="button-close-detail"
+            >
+              <X className="h-4 w-4" /> Close
+            </button>
+          }
+        >
           <div
-            className="rise flex-1 overflow-y-auto bg-background p-5"
+            className="rise p-4 md:p-5"
             data-testid={`panel-bus-${selected.id}`}
           >
-            <div className="flex items-start justify-between gap-2">
+            <div className="hidden items-start justify-between gap-2 md:flex">
               <div>
                 <div className="text-[11px] font-semibold uppercase tracking-[.12em] text-muted-foreground">
                   {activeCity?.name} · {activeCity?.operator}
@@ -2195,9 +2355,7 @@ export default function MapPage() {
                   className="mt-1 font-mono text-[38px] font-medium leading-none tracking-[-0.04em]"
                   data-testid="text-selected-route"
                 >
-                  {journeyQuery.data?.available
-                    ? journeyQuery.data.resolvedRoute
-                    : selected.route}
+                  {displayRouteCode}
                 </div>
                 <div className="mt-1 text-[13px] text-muted-foreground">
                   Vehicle {selected.vehicleLabel}
@@ -2208,7 +2366,7 @@ export default function MapPage() {
               </span>
             </div>
 
-            <div className="mt-4 flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 md:mt-4">
               <span className="inline-flex items-center gap-1.5 bg-foreground px-2.5 py-1 text-[11px] font-bold uppercase tracking-[.1em] text-background">
                 {LIVE_STATUS_LABEL[selected.status]}
               </span>
@@ -2360,27 +2518,9 @@ export default function MapPage() {
               tracking or PII.
             </p>
           </div>
-
-          {/* Dedicated Close button pinned at the bottom of the bus detail pane */}
-          <div className="shrink-0 border-t border-foreground/15 bg-background px-5 py-3">
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedId(null);
-                setSelectedBusSnapshot(null);
-                if (busParam) {
-                  handledBusParamKeyRef.current = null;
-                  updateUrl(cityId, routeFilter, false);
-                }
-              }}
-              className="flex h-10 w-full items-center justify-center gap-2 rounded-md border border-foreground bg-background text-[13px] font-bold text-foreground transition-colors hover:bg-foreground hover:text-background"
-              data-testid="button-close-detail"
-            >
-              <X className="h-4 w-4" /> Close
-            </button>
-          </div>
-        </aside>
-      )}
+        </MobileBottomSheet>
+        );
+      })()}
     </div>
   );
 }

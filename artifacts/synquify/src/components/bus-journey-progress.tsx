@@ -14,16 +14,19 @@ export function BusJourneyProgress({
   isLoading,
   onFocusStop,
 }: BusJourneyProgressProps) {
+  const listRef = useRef<HTMLDivElement | null>(null);
   const activeStopRef = useRef<HTMLButtonElement | null>(null);
 
-  // Auto-scroll the bus's current or next stop smoothly into view
+  // Auto-scroll ONLY the inner stop timeline list so the outer bus header stays visible on mobile & desktop
   useEffect(() => {
-    if (activeStopRef.current) {
-      activeStopRef.current.scrollIntoView({
-        behavior: "smooth",
-        block: "center",
-      });
-    }
+    const list = listRef.current;
+    const active = activeStopRef.current;
+    if (!list || !active) return;
+    const targetTop = Math.max(
+      0,
+      active.offsetTop - list.clientHeight / 2 + active.clientHeight / 2,
+    );
+    list.scrollTo({ top: targetTop, behavior: "smooth" });
   }, [journey?.vehicleLabel, journey?.currentStopIndex]);
 
   if (isLoading) {
@@ -114,6 +117,7 @@ export function BusJourneyProgress({
 
       {/* Scrollable vertical stop-by-stop timeline */}
       <div
+        ref={listRef}
         className="mt-3 max-h-[260px] overflow-y-auto pr-1 md:max-h-[310px]"
         data-testid="journey-stops-list"
       >
