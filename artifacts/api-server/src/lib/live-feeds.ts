@@ -1008,23 +1008,33 @@ export async function searchCityStops(
   const payload = await fetchJsonWithTimeout<RawStopsSearchPayload>(url, 7_000);
   const places = Array.isArray(payload?.places) ? payload.places : [];
 
-  const seen = new Set<string>();
-  const items: LiveStopMatch[] = [];
+  // Keep only genuine GTFS bus stops (exclude landmarks/random places)
+  // and deduplicate by normalized stop name, preferring the busiest platform.
+  const byName = new Map<string, LiveStopMatch>();
   for (const p of places) {
-    if (!p.name || typeof p.lat !== "number" || typeof p.lon !== "number") continue;
-    const stopId = p.stop_ids?.[0] || p.name;
-    const dedupKey = `${p.name.toLowerCase()}:${stopId}`;
-    if (seen.has(dedupKey)) continue;
-    seen.add(dedupKey);
-    items.push({
-      id: stopId,
-      name: p.name,
-      lat: Number(p.lat.toFixed(5)),
-      lng: Number(p.lon.toFixed(5)),
-      tripsADay: Math.max(0, Math.round(p.trips_a_day ?? 0)),
-    });
-    if (items.length >= 10) break;
+    const cleanName = p.name?.trim();
+    if (!cleanName || typeof p.lat !== "number" || typeof p.lon !== "number") continue;
+    const kind = (p.kind ?? "").trim().toLowerCase();
+    const stopIds = Array.isArray(p.stop_ids)
+      ? p.stop_ids.map((id) => String(id).trim()).filter(Boolean)
+      : [];
+    if ((kind && kind !== "stop") || stopIds.length === 0) continue;
+
+    const normName = cleanName.toLowerCase().replace(/\s+/g, " ");
+    const tripsADay = Math.max(0, Math.round(p.trips_a_day ?? 0));
+    const existing = byName.get(normName);
+    if (!existing || tripsADay > existing.tripsADay) {
+      byName.set(normName, {
+        id: stopIds[0],
+        name: cleanName,
+        lat: Number(p.lat.toFixed(5)),
+        lng: Number(p.lon.toFixed(5)),
+        tripsADay,
+      });
+    }
   }
+
+  const items = Array.from(byName.values()).slice(0, 10);
 
   setBoundedCache(stopSearchCache, key, { items, fetchedAtMs: Date.now() }, 600);
   return items;

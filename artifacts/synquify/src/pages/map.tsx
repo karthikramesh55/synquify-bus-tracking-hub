@@ -1095,22 +1095,38 @@ export default function MapPage() {
     updateUrl(cityId, routeFilter, false);
   };
 
-  // Build grouped route hits + individual bus hits for the search dropdown
+  // Build deduplicated grouped route hits + individual bus hits for the search dropdown
   const searchResults = useMemo(() => {
     const matches = searchQuery.data?.buses ?? [];
-    const routeCounts = new Map<string, number>();
+    const routeCounts = new Map<string, { route: string; count: number }>();
+    const uniqueBuses: LiveBus[] = [];
+    const seenVehicles = new Set<string>();
+
     for (const b of matches) {
-      routeCounts.set(b.route, (routeCounts.get(b.route) ?? 0) + 1);
+      const rKey = b.route.trim().toUpperCase().replace(/\s+/g, "");
+      if (rKey) {
+        const cur = routeCounts.get(rKey);
+        if (cur) {
+          cur.count += 1;
+        } else {
+          routeCounts.set(rKey, { route: b.route.trim(), count: 1 });
+        }
+      }
+      const vKey = `${b.vehicleLabel.trim().toUpperCase()}:${rKey}`;
+      if (!seenVehicles.has(vKey)) {
+        seenVehicles.add(vKey);
+        uniqueBuses.push(b);
+      }
     }
-    const matchingRoutes = Array.from(routeCounts.entries())
-      .map(([route, count]) => ({ route, count }))
+
+    const matchingRoutes = Array.from(routeCounts.values())
       .sort((a, b) => b.count - a.count)
       .slice(0, 4);
 
     return {
       routes: matchingRoutes,
-      buses: matches.slice(0, 8),
-      total: matches.length,
+      buses: uniqueBuses.slice(0, 8),
+      total: uniqueBuses.length,
     };
   }, [searchQuery.data]);
 
