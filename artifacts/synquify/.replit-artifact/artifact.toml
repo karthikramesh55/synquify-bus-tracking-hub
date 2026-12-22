@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Synquify"
+description = "A privacy-first, mobile-friendly web app for crowdsourced, anonymous live bus and transit check-ins in Coimbatore. Commuters view active bus reports on an interactive Leaflet map and submit quick check-ins with strict predefined selections, coordinate grid snapping, ephemeral rate limiting, and automatic expiration."
+version = "1.0.0"
+id = "artifacts/synquify"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 18285
+
+[services.development]
+run = "pnpm --filter @workspace/synquify run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/synquify", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/synquify/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "18285"
+BASE_PATH = "/"

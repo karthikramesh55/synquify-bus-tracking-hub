@@ -1,0 +1,579 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  useSearchLiveStops,
+  getSearchLiveStopsQueryKey,
+  usePlanLiveTrip,
+  getPlanLiveTripQueryKey,
+} from "@workspace/api-client-react";
+import type {
+  LiveStopMatch,
+  TripPlanLeg,
+  TripPlanResponse,
+} from "@workspace/api-client-react";
+import {
+  ArrowDownUp,
+  Bus,
+  Clock,
+  Footprints,
+  MapPin,
+  Navigation,
+  X,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+
+interface TripPlannerPanelProps {
+  cityId: string;
+  cityName: string;
+  selectedOptionIndex: number;
+  onSelectOptionIndex: (index: number) => void;
+  onPlanResolved?: (plan: TripPlanResponse | null) => void;
+  onTrackLiveBus: (leg: TripPlanLeg) => void;
+  onFilterRoute: (route: string) => void;
+  onClose: () => void;
+}
+
+export function TripPlannerPanel({
+  cityId,
+  cityName,
+  selectedOptionIndex,
+  onSelectOptionIndex,
+  onPlanResolved,
+  onTrackLiveBus,
+  onFilterRoute,
+  onClose,
+}: TripPlannerPanelProps) {
+  const sourceInputRef = useRef<HTMLInputElement>(null);
+  const [fromInput, setFromInput] = useState("");
+  const [toInput, setToInput] = useState("");
+  const [departureTime, setDepartureTime] = useState("");
+  const [debouncedFrom, setDebouncedFrom] = useState("");
+  const [debouncedTo, setDebouncedTo] = useState("");
+  const [activeField, setActiveField] = useState<"from" | "to" | null>(null);
+  const [submitted, setSubmitted] = useState<{
+    from: string;
+    to: string;
+    time?: string;
+  } | null>(null);
+
+  // Smoothly focus the source stop input when the planner opens
+  useEffect(() => {
+    const t = setTimeout(() => sourceInputRef.current?.focus(), 120);
+    return () => clearTimeout(t);
+  }, []);
+
+  // Reset inputs when switching cities
+  useEffect(() => {
+    setFromInput("");
+    setToInput("");
+    setDebouncedFrom("");
+    setDebouncedTo("");
+    setSubmitted(null);
+    onPlanResolved?.(null);
+  }, [cityId]);
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedFrom(fromInput.trim()), 180);
+    return () => clearTimeout(t);
+  }, [fromInput]);
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedTo(toInput.trim()), 180);
+    return () => clearTimeout(t);
+  }, [toInput]);
+
+  const fromSuggestions = useSearchLiveStops(
+    { city: cityId, q: debouncedFrom },
+    {
+      query: {
+        queryKey: getSearchLiveStopsQueryKey({ city: cityId, q: debouncedFrom }),
+        enabled: activeField === "from" && debouncedFrom.length >= 2,
+      },
+    },
+  );
+
+  const toSuggestions = useSearchLiveStops(
+    { city: cityId, q: debouncedTo },
+    {
+      query: {
+        queryKey: getSearchLiveStopsQueryKey({ city: cityId, q: debouncedTo }),
+        enabled: activeField === "to" && debouncedTo.length >= 2,
+      },
+    },
+  );
+
+  const planParams = {
+    city: cityId,
+    from: submitted?.from ?? "",
+    to: submitted?.to ?? "",
+    ...(submitted?.time ? { time: submitted.time } : {}),
+  };
+
+  const planQuery = usePlanLiveTrip(planParams, {
+    query: {
+      queryKey: getPlanLiveTripQueryKey(planParams),
+      enabled: Boolean(submitted?.from && submitted?.to),
+      refetchInterval: 20_000,
+    },
+  });
+
+  useEffect(() => {
+    if (planQuery.data) {
+      onPlanResolved?.(planQuery.data);
+    }
+  }, [planQuery.data]);
+
+  const handleSubmit = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    const f = fromInput.trim();
+    const t = toInput.trim();
+    if (!f || !t) return;
+    setActiveField(null);
+    setSubmitted({ from: f, to: t, time: departureTime || undefined });
+  };
+
+  const handleSwap = () => {
+    const nextFrom = toInput;
+    const nextTo = fromInput;
+    setFromInput(nextFrom);
+    setToInput(nextTo);
+    if (nextFrom.trim() && nextTo.trim()) {
+      setSubmitted({
+        from: nextFrom.trim(),
+        to: nextTo.trim(),
+        time: departureTime || undefined,
+      });
+    }
+  };
+
+  const pickSuggestion = (field: "from" | "to", stop: LiveStopMatch) => {
+    if (field === "from") {
+      setFromInput(stop.name);
+      setActiveField(toInput.trim() ? null : "to");
+    } else {
+      setToInput(stop.name);
+      setActiveField(null);
+      if (fromInput.trim()) {
+        setSubmitted({
+          from: fromInput.trim(),
+          to: stop.name,
+          time: departureTime || undefined,
+        });
+      }
+    }
+  };
+
+  const plan = planQuery.data;
+
+  return (
+    <aside
+      className="sq-panel-slide fixed inset-x-0 bottom-0 z-[1100] flex max-h-[80dvh] flex-col border-t border-foreground bg-background shadow-[0_-20px_40px_-20px_rgba(0,0,0,.3)] md:static md:max-h-[calc(100dvh-56px)] md:w-[410px] md:border-l md:border-t-0 md:shadow-none"
+      data-testid="panel-trip-planner"
+    >
+      <div className="rise flex-1 overflow-y-auto bg-background p-5">
+        <div className="text-[11px] font-semibold uppercase tracking-[.12em] text-muted-foreground">
+          {cityName} · Fastest Bus Route
+        </div>
+        <h2 className="mt-1 text-xl font-extrabold tracking-[-0.03em]">
+          Find your optimal bus route
+        </h2>
+
+        <form onSubmit={handleSubmit} className="mt-4 space-y-2.5">
+          {/* Source Bus Stop */}
+          <div className="relative">
+            <label className="mb-1 block text-[10px] font-semibold uppercase tracking-[.1em] text-muted-foreground">
+              Source bus stop
+            </label>
+            <div className="relative">
+              <span className="pointer-events-none absolute left-3 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full bg-green-600" />
+              <input
+                ref={sourceInputRef}
+                type="text"
+                value={fromInput}
+                onFocus={() => setActiveField("from")}
+                onChange={(e) => {
+                  setFromInput(e.target.value);
+                  setActiveField("from");
+                }}
+                placeholder="Source bus stop"
+                className="h-10 w-full rounded-md border border-foreground/25 bg-background pl-8 pr-8 text-[13px] font-medium outline-none focus:border-foreground"
+                data-testid="input-source-stop"
+              />
+              {fromInput && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFromInput("");
+                    setSubmitted(null);
+                    onPlanResolved?.(null);
+                  }}
+                  className="absolute right-2 top-1/2 grid h-5 w-5 -translate-y-1/2 place-items-center rounded-full hover:bg-foreground hover:text-background"
+                  aria-label="Clear source stop"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+            </div>
+
+            {activeField === "from" &&
+              debouncedFrom.length >= 2 &&
+              (fromSuggestions.data?.length ?? 0) > 0 && (
+                <div className="absolute inset-x-0 top-full z-20 mt-1 max-h-48 overflow-y-auto rounded-md border border-foreground bg-background p-1 shadow-lg">
+                  {(fromSuggestions.data ?? []).slice(0, 6).map((st) => (
+                    <button
+                      key={`${st.id}-${st.name}`}
+                      type="button"
+                      onClick={() => pickSuggestion("from", st)}
+                      className="flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 text-left text-[12px] font-medium hover:bg-foreground hover:text-background"
+                    >
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <MapPin className="h-3 w-3 shrink-0" />
+                        <span className="truncate">{st.name}</span>
+                      </span>
+                      {st.tripsADay > 0 && (
+                        <span className="shrink-0 text-[10px] opacity-60 tnum">
+                          {st.tripsADay}/d
+                        </span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
+          </div>
+
+          {/* Swap row */}
+          <div className="flex items-center justify-end">
+            <button
+              type="button"
+              onClick={handleSwap}
+              className="inline-flex items-center gap-1 rounded-full border border-foreground/20 px-2.5 py-1 text-[11px] font-semibold hover:border-foreground"
+              data-testid="button-swap-stops"
+            >
+              <ArrowDownUp className="h-3 w-3" /> Swap
+            </button>
+          </div>
+
+          {/* Destination Bus Stop */}
+          <div className="relative">
+            <label className="mb-1 block text-[10px] font-semibold uppercase tracking-[.1em] text-muted-foreground">
+              Destination bus stop
+            </label>
+            <div className="relative">
+              <span className="pointer-events-none absolute left-3 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full bg-foreground" />
+              <input
+                type="text"
+                value={toInput}
+                onFocus={() => setActiveField("to")}
+                onChange={(e) => {
+                  setToInput(e.target.value);
+                  setActiveField("to");
+                }}
+                placeholder="Destination bus stop"
+                className="h-10 w-full rounded-md border border-foreground/25 bg-background pl-8 pr-8 text-[13px] font-medium outline-none focus:border-foreground"
+                data-testid="input-destination-stop"
+              />
+              {toInput && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setToInput("");
+                    setSubmitted(null);
+                    onPlanResolved?.(null);
+                  }}
+                  className="absolute right-2 top-1/2 grid h-5 w-5 -translate-y-1/2 place-items-center rounded-full hover:bg-foreground hover:text-background"
+                  aria-label="Clear destination stop"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+            </div>
+
+            {activeField === "to" &&
+              debouncedTo.length >= 2 &&
+              (toSuggestions.data?.length ?? 0) > 0 && (
+                <div className="absolute inset-x-0 top-full z-20 mt-1 max-h-48 overflow-y-auto rounded-md border border-foreground bg-background p-1 shadow-lg">
+                  {(toSuggestions.data ?? []).slice(0, 6).map((st) => (
+                    <button
+                      key={`${st.id}-${st.name}`}
+                      type="button"
+                      onClick={() => pickSuggestion("to", st)}
+                      className="flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 text-left text-[12px] font-medium hover:bg-foreground hover:text-background"
+                    >
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <MapPin className="h-3 w-3 shrink-0" />
+                        <span className="truncate">{st.name}</span>
+                      </span>
+                      {st.tripsADay > 0 && (
+                        <span className="shrink-0 text-[10px] opacity-60 tnum">
+                          {st.tripsADay}/d
+                        </span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
+          </div>
+
+          {/* Optional Departure Time Selector */}
+          <div>
+            <div className="mb-1 flex items-center justify-between">
+              <label className="text-[10px] font-semibold uppercase tracking-[.1em] text-muted-foreground">
+                Departure time (optional)
+              </label>
+              {departureTime && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDepartureTime("");
+                    if (fromInput.trim() && toInput.trim() && submitted) {
+                      setSubmitted({ from: fromInput.trim(), to: toInput.trim() });
+                    }
+                  }}
+                  className="text-[10px] font-semibold underline"
+                >
+                  Use now
+                </button>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1">
+                <Clock className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                <input
+                  type="time"
+                  value={departureTime}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setDepartureTime(val);
+                    if (fromInput.trim() && toInput.trim() && submitted) {
+                      setSubmitted({
+                        from: fromInput.trim(),
+                        to: toInput.trim(),
+                        time: val || undefined,
+                      });
+                    }
+                  }}
+                  className="h-9 w-full rounded-md border border-foreground/25 bg-background pl-8 pr-3 text-[13px] font-medium outline-none focus:border-foreground tnum"
+                  data-testid="input-departure-time"
+                  aria-label="Optional departure time"
+                />
+              </div>
+              <span className="shrink-0 text-[11px] font-medium text-muted-foreground">
+                {departureTime ? "IST" : "Leave now"}
+              </span>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={!fromInput.trim() || !toInput.trim() || planQuery.isFetching}
+            className="mt-1 flex h-10 w-full items-center justify-center gap-2 rounded-md bg-foreground text-[13px] font-bold text-background transition-opacity hover:opacity-90 disabled:opacity-30"
+            data-testid="button-find-fastest-route"
+          >
+            <Navigation className="h-3.5 w-3.5" />
+            {planQuery.isFetching ? "Finding optimal routes…" : "Find optimal routes"}
+          </button>
+        </form>
+
+        {/* Fastest Route Results */}
+        {submitted && (
+          <div className="mt-5 border-t border-foreground/15 pt-4" data-testid="trip-plan-results">
+            {planQuery.isLoading ? (
+              <div className="space-y-2.5">
+                {[0, 1].map((i) => (
+                  <div key={i} className="h-24 animate-pulse rounded-md bg-foreground/5" />
+                ))}
+              </div>
+            ) : plan?.error ? (
+              <div className="rounded-md border border-foreground/20 p-3 text-[12px] text-muted-foreground">
+                {plan.error}
+              </div>
+            ) : plan && plan.options.length > 0 ? (
+              <div className="space-y-3">
+                {plan.fallbackNote && (
+                  <div
+                    className="flex items-start gap-2 rounded-md border border-foreground/25 bg-foreground/[0.04] px-3 py-2 text-[11px] font-medium leading-snug text-foreground"
+                    data-testid="trip-fallback-note"
+                  >
+                    <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                    <span>{plan.fallbackNote}</span>
+                  </div>
+                )}
+                {plan.from && plan.to && (
+                  <div className="rounded border border-foreground/10 bg-foreground/[0.025] px-2.5 py-2 text-[11px]">
+                    <div className="flex items-center gap-1.5 font-medium">
+                      <span className="h-2 w-2 rounded-full bg-green-600" />
+                      <span className="truncate">{plan.from.name}</span>
+                    </div>
+                    <div className="mt-1 flex items-center gap-1.5 font-semibold">
+                      <span className="h-2 w-2 rounded-full bg-foreground" />
+                      <span className="truncate">{plan.to.name}</span>
+                    </div>
+                  </div>
+                )}
+
+                {plan.options.map((opt, idx) => {
+                  const isActiveOption = idx === selectedOptionIndex;
+                  return (
+                  <div
+                    key={`${opt.leave}-${opt.arrive}-${idx}`}
+                    data-testid={`trip-option-${idx}`}
+                    onClick={() => onSelectOptionIndex(idx)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        onSelectOptionIndex(idx);
+                      }
+                    }}
+                    className={cn(
+                      "cursor-pointer rounded-md border p-3.5 transition-colors",
+                      isActiveOption
+                        ? "border-2 border-green-600 bg-green-600/[0.03]"
+                        : "border-foreground/15 bg-background hover:border-foreground/45",
+                    )}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-mono text-xl font-extrabold leading-none tnum">
+                            {opt.totalMin} min
+                          </span>
+                          {idx === 0 && (
+                            <span className="rounded-sm bg-green-600 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[.08em] text-white">
+                              Fastest
+                            </span>
+                          )}
+                          <span className="rounded-sm border border-foreground/20 px-1.5 py-0.5 text-[10px] font-semibold">
+                            {opt.changes === 0
+                              ? "Direct"
+                              : `${opt.changes} transfer${opt.changes === 1 ? "" : "s"}`}
+                          </span>
+                          {isActiveOption && (
+                            <span className="text-[10px] font-semibold text-green-700">
+                              · On map
+                            </span>
+                          )}
+                        </div>
+                        <div className="mt-1 flex items-center gap-1.5 text-[11px] text-muted-foreground tnum">
+                          <Clock className="h-3 w-3" />
+                          <span>
+                            {opt.leave} → {opt.arrive}
+                          </span>
+                          <span>·</span>
+                          <span>{opt.rideMin}m ride</span>
+                          {opt.walkMin > 0 && <span>· {opt.walkMin}m walk</span>}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Legs */}
+                    <div className="mt-3 space-y-2 border-t border-foreground/10 pt-2.5">
+                      {opt.legs.map((leg, lIdx) =>
+                        leg.kind === "walk" ? (
+                          <div
+                            key={lIdx}
+                            className="flex items-center gap-2 text-[11px] text-muted-foreground"
+                          >
+                            <Footprints className="h-3.5 w-3.5 shrink-0" />
+                            <span>
+                              Walk {leg.walkMin ?? 1} min
+                              {leg.walkMeters ? ` (${leg.walkMeters} m)` : ""}
+                            </span>
+                          </div>
+                        ) : (
+                          <div
+                            key={lIdx}
+                            className="rounded border border-foreground/12 bg-foreground/[0.02] p-2.5"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="inline-flex items-center gap-1.5">
+                                <span className="rounded-sm bg-foreground px-1.5 py-0.5 font-mono text-[12px] font-bold text-background">
+                                  Route {leg.route}
+                                </span>
+                                {leg.stopsCount != null && (
+                                  <span className="text-[11px] text-muted-foreground tnum">
+                                    {leg.stopsCount} stops
+                                  </span>
+                                )}
+                              </span>
+                              {leg.boardAt && leg.arriveAt && (
+                                <span className="font-mono text-[11px] text-muted-foreground tnum">
+                                  {leg.boardAt}–{leg.arriveAt}
+                                </span>
+                              )}
+                            </div>
+
+                            {leg.boardStop && leg.alightStop && (
+                              <div className="mt-1.5 text-[11px] leading-snug">
+                                <span className="font-semibold">{leg.boardStop}</span>
+                                <span className="mx-1 text-muted-foreground">→</span>
+                                <span className="font-semibold">{leg.alightStop}</span>
+                              </div>
+                            )}
+
+                            {leg.otherRoutes.length > 0 && (
+                              <div className="mt-1 text-[10px] text-muted-foreground">
+                                Also valid: {leg.otherRoutes.join(", ")}
+                              </div>
+                            )}
+
+                            <div className="mt-2 flex flex-wrap gap-1.5">
+                              {leg.liveVehicleLabel && leg.liveBusId ? (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    onTrackLiveBus(leg);
+                                  }}
+                                  data-testid={`button-track-plan-bus-${leg.route}`}
+                                  className="inline-flex items-center gap-1.5 rounded bg-green-600 px-2.5 py-1 text-[11px] font-bold text-white transition-opacity hover:opacity-90"
+                                >
+                                  <Bus className="h-3 w-3" />
+                                  Track Bus {leg.liveVehicleLabel}
+                                  {leg.liveBusesOnRoute > 1 && (
+                                    <span className="opacity-80">
+                                      ({leg.liveBusesOnRoute} live)
+                                    </span>
+                                  )}
+                                </button>
+                              ) : leg.route ? (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    onFilterRoute(leg.route!);
+                                  }}
+                                  className="inline-flex items-center gap-1.5 rounded border border-foreground px-2.5 py-1 text-[11px] font-semibold hover:bg-foreground hover:text-background"
+                                >
+                                  <Bus className="h-3 w-3" />
+                                  Show Route {leg.route} on map
+                                </button>
+                              ) : null}
+                            </div>
+                          </div>
+                        ),
+                      )}
+                    </div>
+                  </div>
+                  );
+                })}
+              </div>
+            ) : null}
+          </div>
+        )}
+      </div>
+
+      {/* Dedicated sticky Close button at the bottom */}
+      <div className="shrink-0 border-t border-foreground/15 bg-background px-5 py-3">
+        <button
+          type="button"
+          onClick={onClose}
+          className="flex h-10 w-full items-center justify-center gap-2 rounded-md border border-foreground bg-background text-[13px] font-bold text-foreground transition-colors hover:bg-foreground hover:text-background"
+          data-testid="button-close-planner"
+        >
+          <X className="h-4 w-4" /> Close
+        </button>
+      </div>
+    </aside>
+  );
+}

@@ -1,0 +1,1094 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.2.0
+  description: Synquify real-time open GTFS-RT live transit & privacy-first new-city crowdsourcing API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: live
+    description: Real-time open GTFS-RT live bus GPS feeds
+  - name: crowdsource
+    description: Privacy-first anonymous crowdsourcing for cities without open GPS feeds
+  - name: checkins
+    description: Anonymous crowdsourced transit check-ins
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /live/cities:
+    get:
+      operationId: listLiveCities
+      tags: [live]
+      summary: List cities with active open real-time bus GPS feeds
+      responses:
+        "200":
+          description: Open live-feed cities
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LiveCity"
+  /live/buses:
+    get:
+      operationId: listLiveBuses
+      tags: [live]
+      summary: Get real-time GTFS-RT bus positions for a supported live-feed city
+      parameters:
+        - name: city
+          in: query
+          required: false
+          description: City identifier (chennai, bengaluru, delhi, mumbai, pune, ahmedabad)
+          schema:
+            type: string
+        - name: route
+          in: query
+          required: false
+          description: Optional route code filter
+          schema:
+            type: string
+        - name: q
+          in: query
+          required: false
+          description: Optional search query matching route code or vehicle ID/plate across the entire city
+          schema:
+            type: string
+        - name: status
+          in: query
+          required: false
+          description: Optional live vehicle status filter
+          schema:
+            $ref: "#/components/schemas/LiveBusStatus"
+        - name: minLat
+          in: query
+          required: false
+          schema:
+            type: number
+        - name: maxLat
+          in: query
+          required: false
+          schema:
+            type: number
+        - name: minLng
+          in: query
+          required: false
+          schema:
+            type: number
+        - name: maxLng
+          in: query
+          required: false
+          schema:
+            type: number
+      responses:
+        "200":
+          description: Real-time live bus telemetry snapshot
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LiveBusesResponse"
+        "400":
+          description: Unsupported city
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "502":
+          description: Upstream GTFS-RT feed unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /live/routes:
+    get:
+      operationId: listLiveRoutes
+      tags: [live]
+      summary: List active routes from the real-time feed for a supported live-feed city
+      parameters:
+        - name: city
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Active live routes sorted by live bus count
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LiveRouteSummary"
+  /live/bus-journey:
+    get:
+      operationId: getLiveBusJourney
+      tags: [live]
+      summary: Get ordered route stops and real-time journey progress for a specific live bus
+      parameters:
+        - name: city
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: bus
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: route
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: lat
+          in: query
+          required: false
+          schema:
+            type: number
+        - name: lng
+          in: query
+          required: false
+          schema:
+            type: number
+        - name: bearing
+          in: query
+          required: false
+          schema:
+            type: number
+      responses:
+        "200":
+          description: Ordered stops and real-time journey progress for the bus
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BusJourneyResponse"
+  /live/stops:
+    get:
+      operationId: searchLiveStops
+      tags: [live]
+      summary: Search transit stops by name in a supported live-feed city
+      parameters:
+        - name: city
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Matching transit stops
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LiveStopMatch"
+  /live/stop-buses:
+    get:
+      operationId: getLiveStopBuses
+      tags: [live]
+      summary: List live buses and routes serving a specific transit stop
+      parameters:
+        - name: city
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: stop
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Routes and live buses serving the selected stop
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LiveStopBusesResponse"
+  /live/plan-trip:
+    get:
+      operationId: planLiveTrip
+      tags: [live]
+      summary: Plan fastest bus routes between a source stop and destination stop in a live-feed city
+      parameters:
+        - name: city
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: time
+          in: query
+          required: false
+          description: Optional departure time in HH:MM (24-hour IST)
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Fastest route options and corresponding live buses
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TripPlanResponse"
+  /crowdsource/cities:
+    get:
+      operationId: listCrowdsourceCities
+      tags: [crowdsource]
+      summary: List cities without open GPS feeds where travellers can pledge & crowdsource
+      responses:
+        "200":
+          description: Unserved cities with pledge and active check-in counts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CrowdsourceCity"
+  /crowdsource/cities/{cityId}/pledge:
+    post:
+      operationId: pledgeCrowdsourceCity
+      tags: [crowdsource]
+      summary: Anonymously pledge to help crowdsource live bus reports in a new city
+      parameters:
+        - name: cityId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Updated city pledge count
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CrowdsourceCity"
+        "404":
+          description: City not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Ephemeral rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /checkins:
+    get:
+      operationId: listCheckins
+      tags: [checkins]
+      summary: List active anonymous crowdsourced check-ins for unserved cities
+      parameters:
+        - name: city
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: route
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/CheckinStatus"
+      responses:
+        "200":
+          description: Active fuzzed crowdsourced check-ins
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Checkin"
+    post:
+      operationId: createCheckin
+      tags: [checkins]
+      summary: Submit an anonymous crowdsourced transit check-in for a new city
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CheckinInput"
+      responses:
+        "201":
+          description: Check-in created with fuzzed coordinates
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Checkin"
+        "400":
+          description: Invalid predefined selection or out-of-bounds coordinates
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Ephemeral rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /checkins/{id}/expire:
+    post:
+      operationId: flagCheckinOutdated
+      tags: [checkins]
+      summary: Flag a crowdsourced check-in as outdated
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Outdated vote recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExpireCheckinResult"
+        "404":
+          description: Check-in not found or already expired
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Ephemeral rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /summary:
+    get:
+      operationId: getTransitSummary
+      tags: [crowdsource]
+      summary: Get privacy parameters and platform summary
+      responses:
+        "200":
+          description: Platform privacy & crowdsourcing summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransitSummary"
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+    LiveBusStatus:
+      type: string
+      enum:
+        - moving
+        - stopped
+    LiveCity:
+      type: object
+      required:
+        - id
+        - name
+        - operator
+        - state
+        - centerLat
+        - centerLng
+        - defaultZoom
+        - feedProvider
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        operator:
+          type: string
+        state:
+          type: string
+        centerLat:
+          type: number
+        centerLng:
+          type: number
+        defaultZoom:
+          type: integer
+        feedProvider:
+          type: string
+    RoutePoint:
+      type: object
+      required:
+        - lat
+        - lng
+      properties:
+        lat:
+          type: number
+        lng:
+          type: number
+    LiveBus:
+      type: object
+      required:
+        - id
+        - cityId
+        - route
+        - vehicleLabel
+        - lat
+        - lng
+        - bearing
+        - speedKmh
+        - status
+        - wheelchairAccessible
+        - routeTracked
+        - track
+        - updatedSecondsAgo
+        - timestamp
+      properties:
+        id:
+          type: string
+        cityId:
+          type: string
+        route:
+          type: string
+        vehicleLabel:
+          type: string
+        lat:
+          type: number
+        lng:
+          type: number
+        bearing:
+          type: ["number", "null"]
+        speedKmh:
+          type: ["number", "null"]
+        status:
+          $ref: "#/components/schemas/LiveBusStatus"
+        wheelchairAccessible:
+          type: boolean
+        routeTracked:
+          type: boolean
+        track:
+          type: array
+          items:
+            $ref: "#/components/schemas/RoutePoint"
+        updatedSecondsAgo:
+          type: integer
+        timestamp:
+          type: string
+          format: date-time
+    LiveBusesResponse:
+      type: object
+      required:
+        - city
+        - buses
+        - totalLiveInCity
+        - returnedCount
+        - activeRoutesCount
+        - snapshotEpochSec
+        - stepSec
+        - fetchedAt
+        - attribution
+      properties:
+        city:
+          $ref: "#/components/schemas/LiveCity"
+        buses:
+          type: array
+          items:
+            $ref: "#/components/schemas/LiveBus"
+        totalLiveInCity:
+          type: integer
+        returnedCount:
+          type: integer
+        activeRoutesCount:
+          type: integer
+        snapshotEpochSec:
+          type: integer
+        stepSec:
+          type: integer
+        fetchedAt:
+          type: string
+          format: date-time
+        attribution:
+          type: string
+    LiveRouteSummary:
+      type: object
+      required:
+        - route
+        - activeBuses
+        - movingBuses
+        - stoppedBuses
+        - freshestSecondsAgo
+      properties:
+        route:
+          type: string
+        activeBuses:
+          type: integer
+        movingBuses:
+          type: integer
+        stoppedBuses:
+          type: integer
+        freshestSecondsAgo:
+          type: integer
+    JourneyStopStatus:
+      type: string
+      enum: [passed, current, next, upcoming]
+    BusJourneyStop:
+      type: object
+      required:
+        - id
+        - name
+        - lat
+        - lng
+        - sequence
+        - minFromStart
+        - status
+        - etaMin
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        lat:
+          type: number
+        lng:
+          type: number
+        sequence:
+          type: integer
+        minFromStart:
+          type: integer
+        status:
+          $ref: "#/components/schemas/JourneyStopStatus"
+        etaMin:
+          type: ["integer", "null"]
+    BusJourneyResponse:
+      type: object
+      required:
+        - available
+        - cityId
+        - vehicleLabel
+        - resolvedRoute
+        - origin
+        - destination
+        - totalStops
+        - coveredStops
+        - remainingStops
+        - progressPercent
+        - currentStopIndex
+        - runMin
+        - etaToDestinationMin
+        - service
+        - ac
+        - electric
+        - lowFloor
+        - occupancyStatus
+        - stops
+        - routePath
+      properties:
+        available:
+          type: boolean
+        cityId:
+          type: string
+        vehicleLabel:
+          type: string
+        resolvedRoute:
+          type: string
+        origin:
+          type: ["string", "null"]
+        destination:
+          type: ["string", "null"]
+        totalStops:
+          type: integer
+        coveredStops:
+          type: integer
+        remainingStops:
+          type: integer
+        progressPercent:
+          type: integer
+        currentStopIndex:
+          type: integer
+        runMin:
+          type: ["integer", "null"]
+        etaToDestinationMin:
+          type: ["integer", "null"]
+        service:
+          type: ["string", "null"]
+        ac:
+          type: boolean
+        electric:
+          type: boolean
+        lowFloor:
+          type: boolean
+        occupancyStatus:
+          type: ["string", "null"]
+        stops:
+          type: array
+          items:
+            $ref: "#/components/schemas/BusJourneyStop"
+        routePath:
+          type: array
+          items:
+            $ref: "#/components/schemas/RoutePoint"
+    LiveStopMatch:
+      type: object
+      required:
+        - id
+        - name
+        - lat
+        - lng
+        - tripsADay
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        lat:
+          type: number
+        lng:
+          type: number
+        tripsADay:
+          type: integer
+    StopRouteSummary:
+      type: object
+      required:
+        - route
+        - towards
+        - liveBusesCount
+        - nextEtaMin
+      properties:
+        route:
+          type: string
+        towards:
+          type: string
+        liveBusesCount:
+          type: integer
+        nextEtaMin:
+          type: ["integer", "null"]
+    StopLiveBus:
+      type: object
+      required:
+        - id
+        - vehicleLabel
+        - route
+        - towards
+        - inMin
+        - delayMin
+        - service
+        - ac
+        - electric
+        - lowFloor
+        - lat
+        - lng
+      properties:
+        id:
+          type: string
+        vehicleLabel:
+          type: string
+        route:
+          type: string
+        towards:
+          type: string
+        inMin:
+          type: ["integer", "null"]
+        delayMin:
+          type: ["integer", "null"]
+        service:
+          type: ["string", "null"]
+        ac:
+          type: boolean
+        electric:
+          type: boolean
+        lowFloor:
+          type: boolean
+        lat:
+          type: ["number", "null"]
+        lng:
+          type: ["number", "null"]
+    LiveStopBusesResponse:
+      type: object
+      required:
+        - cityId
+        - stop
+        - routes
+        - buses
+      properties:
+        cityId:
+          type: string
+        stop:
+          $ref: "#/components/schemas/LiveStopMatch"
+        routes:
+          type: array
+          items:
+            $ref: "#/components/schemas/StopRouteSummary"
+        buses:
+          type: array
+          items:
+            $ref: "#/components/schemas/StopLiveBus"
+    TripPlanPlace:
+      type: object
+      required:
+        - name
+        - lat
+        - lng
+      properties:
+        name:
+          type: string
+        lat:
+          type: number
+        lng:
+          type: number
+    TripPlanLeg:
+      type: object
+      required:
+        - kind
+        - route
+        - towards
+        - boardStop
+        - alightStop
+        - boardAt
+        - arriveAt
+        - stopsCount
+        - walkMin
+        - walkMeters
+        - otherRoutes
+        - liveBusesOnRoute
+        - liveBusId
+        - liveVehicleLabel
+        - liveLat
+        - liveLng
+        - liveBuses
+        - path
+        - stops
+      properties:
+        kind:
+          type: string
+          enum: [bus, walk]
+        route:
+          type: ["string", "null"]
+        towards:
+          type: ["string", "null"]
+        boardStop:
+          type: ["string", "null"]
+        alightStop:
+          type: ["string", "null"]
+        boardAt:
+          type: ["string", "null"]
+        arriveAt:
+          type: ["string", "null"]
+        stopsCount:
+          type: ["integer", "null"]
+        walkMin:
+          type: ["integer", "null"]
+        walkMeters:
+          type: ["integer", "null"]
+        otherRoutes:
+          type: array
+          items:
+            type: string
+        liveBusesOnRoute:
+          type: integer
+        liveBusId:
+          type: ["string", "null"]
+        liveVehicleLabel:
+          type: ["string", "null"]
+        liveLat:
+          type: ["number", "null"]
+        liveLng:
+          type: ["number", "null"]
+        liveBuses:
+          type: array
+          items:
+            $ref: "#/components/schemas/LiveBus"
+        path:
+          type: array
+          items:
+            $ref: "#/components/schemas/RoutePoint"
+        stops:
+          type: array
+          items:
+            $ref: "#/components/schemas/TripPlanPlace"
+    TripPlanOption:
+      type: object
+      required:
+        - label
+        - leave
+        - arrive
+        - totalMin
+        - rideMin
+        - walkMin
+        - waitMin
+        - changes
+        - legs
+      properties:
+        label:
+          type: ["string", "null"]
+        leave:
+          type: string
+        arrive:
+          type: string
+        totalMin:
+          type: integer
+        rideMin:
+          type: integer
+        walkMin:
+          type: integer
+        waitMin:
+          type: integer
+        changes:
+          type: integer
+        legs:
+          type: array
+          items:
+            $ref: "#/components/schemas/TripPlanLeg"
+    TripPlanResponse:
+      type: object
+      required:
+        - cityId
+        - from
+        - to
+        - options
+        - requestedTime
+        - effectiveTime
+        - fallbackNote
+        - error
+      properties:
+        cityId:
+          type: string
+        from:
+          oneOf:
+            - $ref: "#/components/schemas/TripPlanPlace"
+            - type: "null"
+        to:
+          oneOf:
+            - $ref: "#/components/schemas/TripPlanPlace"
+            - type: "null"
+        options:
+          type: array
+          items:
+            $ref: "#/components/schemas/TripPlanOption"
+        requestedTime:
+          type: ["string", "null"]
+        effectiveTime:
+          type: ["string", "null"]
+        fallbackNote:
+          type: ["string", "null"]
+        error:
+          type: ["string", "null"]
+    CrowdsourceCity:
+      type: object
+      required:
+        - id
+        - name
+        - state
+        - operator
+        - centerLat
+        - centerLng
+        - pledgeCount
+        - activeCheckins
+        - sampleRoutes
+        - feedStatus
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        state:
+          type: string
+        operator:
+          type: string
+        centerLat:
+          type: number
+        centerLng:
+          type: number
+        pledgeCount:
+          type: integer
+        activeCheckins:
+          type: integer
+        sampleRoutes:
+          type: array
+          items:
+            type: string
+        feedStatus:
+          type: string
+    CheckinStatus:
+      type: string
+      enum:
+        - moving
+        - delayed
+        - crowded
+        - stopped
+    CrowdLevel:
+      type: string
+      enum:
+        - low
+        - moderate
+        - high
+        - full
+    CheckinDirection:
+      type: string
+      enum:
+        - inbound
+        - outbound
+        - toward_center
+        - toward_station
+        - toward_airport
+        - toward_bus_stand
+    CheckinInput:
+      type: object
+      required:
+        - city
+        - route
+        - lat
+        - lng
+        - status
+        - crowdLevel
+        - direction
+      properties:
+        city:
+          type: string
+          minLength: 1
+          maxLength: 32
+        route:
+          type: string
+          minLength: 1
+          maxLength: 16
+        lat:
+          type: number
+          minimum: -90
+          maximum: 90
+        lng:
+          type: number
+          minimum: -180
+          maximum: 180
+        status:
+          $ref: "#/components/schemas/CheckinStatus"
+        crowdLevel:
+          $ref: "#/components/schemas/CrowdLevel"
+        direction:
+          $ref: "#/components/schemas/CheckinDirection"
+    Checkin:
+      type: object
+      required:
+        - id
+        - city
+        - cityName
+        - route
+        - lat
+        - lng
+        - status
+        - crowdLevel
+        - direction
+        - outdatedVotes
+        - recentRouteReports
+        - minutesAgo
+        - freshnessScore
+        - createdAt
+        - expiresAt
+      properties:
+        id:
+          type: integer
+        city:
+          type: string
+        cityName:
+          type: string
+        route:
+          type: string
+        lat:
+          type: number
+        lng:
+          type: number
+        status:
+          $ref: "#/components/schemas/CheckinStatus"
+        crowdLevel:
+          $ref: "#/components/schemas/CrowdLevel"
+        direction:
+          $ref: "#/components/schemas/CheckinDirection"
+        outdatedVotes:
+          type: integer
+        recentRouteReports:
+          type: integer
+        minutesAgo:
+          type: integer
+        freshnessScore:
+          type: number
+        createdAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+    ExpireCheckinResult:
+      type: object
+      required:
+        - id
+        - outdatedVotes
+        - hidden
+        - threshold
+      properties:
+        id:
+          type: integer
+        outdatedVotes:
+          type: integer
+        hidden:
+          type: boolean
+        threshold:
+          type: integer
+    TransitSummary:
+      type: object
+      required:
+        - liveCitiesCount
+        - crowdsourceCitiesCount
+        - activeCrowdsourcedCheckins
+        - totalPledges
+        - ttlMinutes
+        - gridPrecisionMeters
+        - lastUpdatedAt
+      properties:
+        liveCitiesCount:
+          type: integer
+        crowdsourceCitiesCount:
+          type: integer
+        activeCrowdsourcedCheckins:
+          type: integer
+        totalPledges:
+          type: integer
+        ttlMinutes:
+          type: integer
+        gridPrecisionMeters:
+          type: integer
+        lastUpdatedAt:
+          type: string
+          format: date-time
