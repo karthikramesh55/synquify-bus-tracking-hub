@@ -26,6 +26,7 @@ import {
   type MobileSheetSnap,
 } from "@/components/mobile-bottom-sheet";
 import { ServiceHoursBanner } from "@/components/service-hours-banner";
+import { FeedOutageBanner } from "@/components/feed-outage-banner";
 import {
   useCityServiceStatus,
   getCityServiceStatusForTime,
@@ -338,6 +339,8 @@ export function TripPlannerPanel({
             Find your optimal bus route
           </h2>
         </div>
+
+        <FeedOutageBanner cityId={cityId} className="mb-3 md:mt-3" />
 
         {effectiveServiceStatus && !effectiveServiceStatus.isRunning && (
           <ServiceHoursBanner

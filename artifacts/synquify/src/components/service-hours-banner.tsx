@@ -46,19 +46,19 @@ export function ServiceHoursBanner({
         <div className="min-w-0 flex-1">
           <div className="text-[12px] font-bold leading-snug">
             {isScheduled
-              ? `No regular ${status.cityName} (${status.operator}) buses at ${scheduledTimeLabel} IST`
-              : `${status.cityName} (${status.operator}) regular bus services have stopped`}
+              ? `${status.cityName} (${status.operator}) buses don't usually run at ${scheduledTimeLabel} IST`
+              : `${status.cityName} (${status.operator}) buses have usually stopped by now`}
           </div>
 
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] leading-snug text-amber-900/90 dark:text-amber-100/90">
             <span>
-              {status.stoppedServiceDayName} service ended at{" "}
+              {status.stoppedServiceDayName} service usually ends around{" "}
               <strong className="font-semibold">{status.stoppedAtLabel} IST</strong>
             </span>
             <span aria-hidden="true">·</span>
             <span className="inline-flex items-center gap-1">
               <Clock className="h-3 w-3 shrink-0" />
-              Next service starts{" "}
+              Usually restarts{" "}
               <strong className="font-semibold">{status.nextStartSummary}</strong>
               {!isScheduled && status.countdownLabel && (
                 <span className="opacity-80">({status.countdownLabel})</span>
@@ -67,7 +67,7 @@ export function ServiceHoursBanner({
           </div>
 
           <p className="mt-1 text-[10px] leading-snug text-amber-900/75 dark:text-amber-200/75">
-            {status.nightNote}
+            Approximate hours, not an official timetable. {status.nightNote}
           </p>
         </div>
 

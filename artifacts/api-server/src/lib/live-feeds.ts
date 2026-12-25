@@ -395,11 +395,12 @@ function normalizeGtfsEntities(
     Number.isFinite(parsedHeaderTs) && parsedHeaderTs > 1_600_000_000
       ? parsedHeaderTs
       : null;
-  // When an upstream GTFS-RT snapshot is older than the 15-minute wall-clock window
-  // (e.g. Pune PMPML cached snapshot), evaluate vehicle freshness relative to the
-  // snapshot's own header timestamp so active routes/buses still render instead of empty.
-  const useSnapshotClock = validHeaderTs !== null && nowSec - validHeaderTs > 900;
-  const refSec = useSnapshotClock ? validHeaderTs : nowSec;
+  // A snapshot older than 15 minutes is not live: return no buses, but keep its
+  // timestamp so clients can say when the feed last updated.
+  if (validHeaderTs !== null && nowSec - validHeaderTs > 900) {
+    return { buses: [], snapshotEpochSec: validHeaderTs, stepSec: 5 };
+  }
+  const refSec = nowSec;
   const out: NormalizedLiveBus[] = [];
 
   for (const entity of entities) {
@@ -459,6 +460,12 @@ function normalizeGtfsEntities(
   }
 
   return { buses: out, snapshotEpochSec: refSec, stepSec: 5 };
+}
+
+/** True when a GTFS-RT fallback feed has stopped updating (e.g. Pune). */
+function isFeedOutdated(cityId: string, feed: CachedCityFeed | null): boolean {
+  if (!feed || LIVE_CITY_MAP.get(cityId)?.hasLiveNow) return false;
+  return Date.now() / 1000 - feed.snapshotEpochSec > 900;
 }
 
 export async function getCityLiveFeed(cityId: string): Promise<CachedCityFeed> {
@@ -1215,7 +1222,10 @@ export async function getStopServingBuses(
     tripsADay: 0,
   };
 
-  const rawBuses = Array.isArray(payload?.live?.buses) ? payload.live.buses : [];
+  const rawBuses =
+    !isFeedOutdated(cityId, liveFeed) && Array.isArray(payload?.live?.buses)
+      ? payload.live.buses
+      : [];
   const buses: StopLiveBus[] = [];
   const seenBus = new Set<string>();
   const routeMap = new Map<
@@ -1700,7 +1710,7 @@ export async function planCityTrip(
     const meta = routeMetaMap.get(routeCode.toUpperCase());
 
     // 1. Live buses reported directly by /transit/v1/route (works across ALL cities including Bengaluru BMTC!)
-    for (const raw of meta?.liveBuses ?? []) {
+    for (const raw of isFeedOutdated(cityId, liveFeed) ? [] : (meta?.liveBuses ?? [])) {
       if (typeof raw.lat !== "number" || typeof raw.lon !== "number") continue;
       const reg = String(raw.bus ?? "").trim();
       if (!reg) continue;

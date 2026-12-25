@@ -15,6 +15,7 @@ import { ArrowUpRight, Search, MapPin, Bus, X, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatSecondsAgo } from "@/lib/transit";
 import { ServiceHoursBanner } from "@/components/service-hours-banner";
+import { FeedOutageBanner } from "@/components/feed-outage-banner";
 import { useCityServiceStatus } from "@/lib/service-hours";
 
 export default function RoutesPage() {
@@ -152,6 +153,8 @@ export default function RoutesPage() {
           </button>
         ))}
       </div>
+
+      <FeedOutageBanner cityId={cityId} className="mt-5" />
 
       {/* Day-of-week after-hours bus service notice */}
       {serviceStatus && !serviceStatus.isRunning && (
@@ -433,12 +436,12 @@ export default function RoutesPage() {
                 {q.trim()
                   ? `No routes matching "${q.trim()}" in ${activeCity?.name ?? "this city"}`
                   : serviceStatus && !serviceStatus.isRunning
-                    ? `Regular ${serviceStatus.cityName} (${serviceStatus.operator}) bus services have ended for ${serviceStatus.stoppedServiceDayName}`
+                    ? `${serviceStatus.cityName} (${serviceStatus.operator}) buses have usually stopped by this hour`
                     : `No active routes currently reported for ${activeCity?.name ?? "this city"}`}
               </div>
               {!q.trim() && serviceStatus && !serviceStatus.isRunning && (
                 <p className="mt-1.5 text-[12px] text-muted-foreground">
-                  Service stopped at {serviceStatus.stoppedAtLabel} IST · Next service starts{" "}
+                  Usually ends around {serviceStatus.stoppedAtLabel} IST · Usually restarts{" "}
                   <span className="font-semibold text-foreground">{serviceStatus.nextStartSummary}</span>
                 </p>
               )}

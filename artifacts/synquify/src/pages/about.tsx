@@ -1,4 +1,5 @@
 import { Link } from "wouter";
+import { useFeedOutage } from "@/lib/feed-outage";
 import {
   ArrowRight,
   Check,
@@ -79,6 +80,7 @@ const PILLARS = [
 ];
 
 export default function AboutPage() {
+  const puneOutage = useFeedOutage("pune");
   return (
     <div className="flex flex-1 flex-col bg-background text-foreground">
       {/* Hero Section — Home-page feel in Synquify's black & green palette */}
@@ -142,7 +144,7 @@ export default function AboutPage() {
           {/* Quick city jump pills */}
           <div className="rise mt-9 border-t border-background/15 pt-6">
             <div className="text-[11px] font-semibold uppercase tracking-[.12em] text-background/55">
-              Live right now in 6 Indian cities. Jump straight in:
+              Live right now in {puneOutage ? 5 : 6} Indian cities. Jump straight in:
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
               {CITIES.map((city) => (
@@ -152,7 +154,10 @@ export default function AboutPage() {
                   className="inline-flex items-center gap-1.5 rounded-full border border-background/20 bg-background/5 px-3.5 py-1.5 text-[12px] font-semibold text-background transition-colors hover:border-green-400 hover:bg-green-600 hover:text-white"
                 >
                   <MapPin className="h-3 w-3 text-green-400" />
-                  <span>{city.name}</span>
+                  <span>
+                    {city.name}
+                    {city.id === "pune" && puneOutage && " (not live)"}
+                  </span>
                 </Link>
               ))}
               <span className="inline-flex items-center rounded-full border border-dashed border-background/20 px-3.5 py-1.5 text-[12px] font-medium text-background/55">

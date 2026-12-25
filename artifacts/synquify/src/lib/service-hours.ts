@@ -57,8 +57,8 @@ function makeWeekSchedule(
 }
 
 /**
- * Regular city bus operating windows (IST) verified against agency schedules
- * and Reclaim City GTFS departure distributions for all 6 supported cities.
+ * APPROXIMATE city bus operating windows (IST). Estimates informed by partial
+ * public sources, not official timetables. Day-of-week differences are unverified.
  *
  * - Chennai (MTC):       Mon–Sat 4:30 AM – 11:00 PM | Sun 5:00 AM – 10:30 PM
  * - Bengaluru (BMTC):    Mon–Sat 5:00 AM – 10:30 PM | Sun 5:30 AM – 10:00 PM

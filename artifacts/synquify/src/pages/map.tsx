@@ -36,6 +36,7 @@ import {
   type MobileSheetSnap,
 } from "@/components/mobile-bottom-sheet";
 import { ServiceHoursBanner } from "@/components/service-hours-banner";
+import { FeedOutageBanner } from "@/components/feed-outage-banner";
 import { useCityServiceStatus } from "@/lib/service-hours";
 import {
   ArrowLeft,
@@ -2102,6 +2103,8 @@ export default function MapPage() {
               )}
             </div>
           )}
+
+          <FeedOutageBanner cityId={cityId} className="pointer-events-auto max-w-xl" />
 
           {/* Day-of-week after-hours bus service notice on Live map */}
           {serviceStatus &&
