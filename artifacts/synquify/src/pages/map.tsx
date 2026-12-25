@@ -2310,7 +2310,7 @@ export default function MapPage() {
                     setTimeout(() => searchInputRef.current?.focus(), 60);
                   }}
                   data-testid="button-overlay-focus-search"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-foreground px-4 text-[13px] font-bold text-background transition-opacity hover:opacity-90"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-green-600 px-4 text-[13px] font-bold text-black transition-opacity hover:opacity-90"
                 >
                   <Search className="h-3.5 w-3.5" /> Search route or stop
                 </button>
@@ -2321,7 +2321,7 @@ export default function MapPage() {
                     updateUrl(cityId, routeFilter, true);
                   }}
                   data-testid="button-overlay-plan-trip"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-foreground bg-background px-4 text-[13px] font-semibold text-foreground transition-colors hover:bg-foreground hover:text-background"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-foreground bg-foreground px-4 text-[13px] font-bold text-background transition-opacity hover:opacity-90"
                 >
                   <Navigation className="h-3.5 w-3.5" /> Find your optimal public bus route
                 </button>
