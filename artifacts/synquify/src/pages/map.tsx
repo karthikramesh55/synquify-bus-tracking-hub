@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import { syncJourney } from "@/lib/journey-sync";
 import { useSearch, useLocation } from "wouter";
 import {
   useListLiveCities,
@@ -1101,13 +1102,35 @@ export default function MapPage() {
     },
   });
 
+  // Stop progress follows the drawn icon, so both always tell the same story.
+  const [journey, setJourney] = useState(journeyQuery.data);
+  useEffect(() => {
+    const data = journeyQuery.data;
+    const id = selected?.id;
+    let signature = "";
+    const update = () => {
+      const icon = id ? motionRef.current.get(id) : undefined;
+      const next =
+        data && icon ? syncJourney(data, { lat: icon.currentLat, lng: icon.currentLng }) : data;
+      const key = next
+        ? `${next.currentStopIndex}|${next.progressPercent}|${next.stops.map((st) => `${st.status}${st.etaMin}`).join()}`
+        : "";
+      if (key !== signature || !next) {
+        signature = key;
+        setJourney(next);
+      }
+    };
+    update();
+    const timer = setInterval(update, 500);
+    return () => clearInterval(timer);
+  }, [journeyQuery.data, selected?.id]);
+
   // Render the selected bus's ordered stops & route progress line directly on the map
   useEffect(() => {
     const sl = stopsLayer.current;
     if (!sl) return;
     sl.clearLayers();
 
-    const journey = journeyQuery.data;
     if (!selected && activePlan?.from && activePlan?.to) {
       const fromPt: [number, number] = [activePlan.from.lat, activePlan.from.lng];
       const toPt: [number, number] = [activePlan.to.lat, activePlan.to.lng];
@@ -1218,11 +1241,14 @@ export default function MapPage() {
         ? journey.routePath.map((p) => [p.lat, p.lng])
         : journey.stops.map((s) => [s.lat, s.lng]);
 
-    // Split road-following polyline at the point closest to the selected bus's live position
+    // Split road-following polyline at the point closest to the selected bus's icon
+    const busAt = motionRef.current.get(selected.id);
+    const busLat = busAt?.currentLat ?? selected.lat;
+    const busLng = busAt?.currentLng ?? selected.lng;
     let splitIdx = 0;
     let bestD = Number.POSITIVE_INFINITY;
     for (let i = 0; i < roadPts.length; i++) {
-      const d = (roadPts[i][0] - selected.lat) ** 2 + (roadPts[i][1] - selected.lng) ** 2;
+      const d = (roadPts[i][0] - busLat) ** 2 + (roadPts[i][1] - busLng) ** 2;
       if (d < bestD) {
         bestD = d;
         splitIdx = i;
@@ -1287,7 +1313,7 @@ export default function MapPage() {
         )
         .addTo(sl);
     });
-  }, [selected?.id, selectedStop, activePlan, activePlanOption, journeyQuery.data]);
+  }, [selected?.id, selectedStop, activePlan, activePlanOption, journey]);
 
   const handleFocusStop = (stop: BusJourneyStop) => {
     if (map.current) {
@@ -2397,11 +2423,11 @@ export default function MapPage() {
 
       {/* Selected Live Bus Telemetry + Real-Time Route Stops Progress Panel */}
       {selected && (() => {
-        const displayRouteCode = journeyQuery.data?.available
-          ? journeyQuery.data.resolvedRoute
+        const displayRouteCode = journey?.available
+          ? journey.resolvedRoute
           : selected.route;
-        const nextStop = journeyQuery.data?.available
-          ? journeyQuery.data.stops.find((s) => s.status === "next")
+        const nextStop = journey?.available
+          ? journey.stops.find((s) => s.status === "next")
           : undefined;
         const canReturnToTripResults = Boolean(
           activePlan && (returnToPlanOptionIndex != null || plannerOpen),
@@ -2588,24 +2614,24 @@ export default function MapPage() {
                   <Users className="h-3.5 w-3.5 text-foreground" />
                   Crowding &amp; Vehicle Specs
                 </span>
-                {journeyQuery.data?.service && (
+                {journey?.service && (
                   <span className="font-mono font-bold text-foreground">
-                    {journeyQuery.data.service}
+                    {journey.service}
                   </span>
                 )}
               </div>
               <div className="mt-2 flex flex-wrap gap-1.5">
-                {journeyQuery.data?.ac && (
+                {journey?.ac && (
                   <span className="rounded-sm bg-foreground px-2 py-0.5 text-[10px] font-bold uppercase text-background">
                     AC
                   </span>
                 )}
-                {journeyQuery.data?.electric && (
+                {journey?.electric && (
                   <span className="rounded-sm border border-foreground px-2 py-0.5 text-[10px] font-bold uppercase">
                     Electric
                   </span>
                 )}
-                {(journeyQuery.data?.lowFloor || selected.wheelchairAccessible) && (
+                {(journey?.lowFloor || selected.wheelchairAccessible) && (
                   <span className="inline-flex items-center gap-1 rounded-sm border border-foreground px-2 py-0.5 text-[10px] font-bold uppercase">
                     <Accessibility className="h-3 w-3" /> Low-floor / Ramp
                   </span>
@@ -2614,7 +2640,7 @@ export default function MapPage() {
               <p className="mt-2 text-[11px] leading-snug text-muted-foreground">
                 Live crowding / seating occupancy:{" "}
                 <span className="font-semibold text-foreground">
-                  {journeyQuery.data?.occupancyStatus ??
+                  {journey?.occupancyStatus ??
                     `Not published by ${activeCity?.operator ?? "operator"}`}
                 </span>
               </p>
@@ -2622,7 +2648,7 @@ export default function MapPage() {
 
             {/* Real-time Route Stops & Journey Progress Bar */}
             <BusJourneyProgress
-              journey={journeyQuery.data}
+              journey={journey}
               isLoading={journeyQuery.isLoading}
               onFocusStop={handleFocusStop}
             />
@@ -2630,8 +2656,8 @@ export default function MapPage() {
             {(() => {
               const norm = (v: string | undefined | null) =>
                 (v ?? "").trim().toLowerCase().replace(/\s+/g, "");
-              const resolved = journeyQuery.data?.available
-                ? journeyQuery.data.resolvedRoute?.trim()
+              const resolved = journey?.available
+                ? journey.resolvedRoute?.trim()
                 : undefined;
               const feedHasResolved = Boolean(
                 resolved &&
