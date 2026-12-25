@@ -1727,7 +1727,7 @@ export async function planCityTrip(
     ) {
       payload = daytimePayload;
       effectiveTime = daytimePayload.time?.leave_after ?? "08:00";
-      fallbackNote = `No buses running at ${originalTime} IST — showing next daytime schedule from ${effectiveTime} IST.`;
+      fallbackNote = `No public buses running at ${originalTime} IST — showing next daytime schedule from ${effectiveTime} IST.`;
     }
   }
 
@@ -1753,7 +1753,7 @@ export async function planCityTrip(
       requestedTime: cleanTime,
       effectiveTime,
       fallbackNote: null,
-      error: payload.error || "No direct or connecting bus route found between these stops right now.",
+      error: payload.error || "No direct or connecting public bus route found between these stops right now.",
     };
   }
 
@@ -2040,8 +2040,8 @@ export async function planCityTrip(
     error:
       options.length === 0
         ? cleanTime
-          ? `No bus routes scheduled between these stops around ${cleanTime} IST. Try another departure time.`
-          : "No bus routes found between these stops."
+          ? `No public bus routes scheduled between these stops around ${cleanTime} IST. Try another departure time.`
+          : "No public bus routes found between these stops."
         : null,
   };
 

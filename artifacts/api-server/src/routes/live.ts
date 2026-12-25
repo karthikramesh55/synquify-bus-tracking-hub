@@ -188,7 +188,7 @@ router.get("/live/buses", async (req: Request, res: Response) => {
       snapshotEpochSec: feed.snapshotEpochSec,
       stepSec: feed.stepSec,
       fetchedAt: feed.fetchedAtIso,
-      attribution: "Live route-tracked bus telemetry via Reclaim City (maps.reclaim.city)",
+      attribution: "Live route-tracked public bus telemetry via Reclaim City (maps.reclaim.city)",
     });
   } catch (err) {
     req.log.error({ err }, "Failed to serve live GTFS-RT buses");
@@ -282,12 +282,12 @@ router.get("/live/bus-journey", async (req: Request, res: Response) => {
     });
 
     if (!parsed.success) {
-      res.status(400).json({ error: "Invalid bus journey query parameters." });
+      res.status(400).json({ error: "Invalid public bus journey query parameters." });
       return;
     }
 
     if (parsed.data.bus.length > 40 || (parsed.data.route && parsed.data.route.length > 40)) {
-      res.status(400).json({ error: "Bus or route identifier is too long." });
+      res.status(400).json({ error: "Public bus or route identifier is too long." });
       return;
     }
 
@@ -361,7 +361,7 @@ router.get("/live/stop-buses", async (req: Request, res: Response) => {
       stop: req.query.stop ? String(req.query.stop) : undefined,
     });
     if (!parsed.success) {
-      res.status(400).json({ error: "Invalid stop buses parameters." });
+      res.status(400).json({ error: "Invalid stop public buses parameters." });
       return;
     }
 
@@ -382,7 +382,7 @@ router.get("/live/stop-buses", async (req: Request, res: Response) => {
     res.json(result);
   } catch (err) {
     req.log.error({ err }, "Failed to load buses serving stop");
-    res.status(502).json({ error: "Unable to load buses serving this stop." });
+    res.status(502).json({ error: "Unable to load public buses serving this stop." });
   }
 });
 

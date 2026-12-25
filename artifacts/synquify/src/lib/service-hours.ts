@@ -87,7 +87,7 @@ export const CITY_SERVICE_SCHEDULES: Record<string, CityServiceSchedule> = {
       { startMin: 5 * 60, endMin: 22 * 60 + 30 },      // Sat:     5:00 AM – 10:30 PM
       { startMin: 5 * 60 + 30, endMin: 22 * 60 },      // Sun:     5:30 AM – 10:00 PM
     ),
-    nightNote: "Limited BMTC night and Vayu Vajra airport buses may still run.",
+    nightNote: "Limited BMTC night and Vayu Vajra airport public buses may still run.",
   },
   delhi: {
     cityId: "delhi",
@@ -98,7 +98,7 @@ export const CITY_SERVICE_SCHEDULES: Record<string, CityServiceSchedule> = {
       { startMin: 5 * 60, endMin: 23 * 60 + 30 },      // Sat:     5:00 AM – 11:30 PM
       { startMin: 5 * 60 + 30, endMin: 23 * 60 },      // Sun:     5:30 AM – 11:00 PM
     ),
-    nightNote: "Limited DTC Night Bus routes may still appear on live GPS.",
+    nightNote: "Limited DTC Night Public Bus routes may still appear on live GPS.",
   },
   mumbai: {
     cityId: "mumbai",

@@ -1327,7 +1327,7 @@ export default function MapPage() {
         fillOpacity: 1,
       })
         .bindTooltip(
-          `${s.sequence}. ${escapeHtmlText(s.name)}${s.status === "passed" ? " (Covered)" : s.status === "current" ? " (Bus here)" : s.etaMin != null ? ` (~${s.etaMin}min)` : ""}`,
+          `${s.sequence}. ${escapeHtmlText(s.name)}${s.status === "passed" ? " (Covered)" : s.status === "current" ? " (Public bus here)" : s.etaMin != null ? ` (~${s.etaMin}min)` : ""}`,
           { direction: "top", offset: [0, -6] },
         )
         .addTo(sl);
@@ -1353,14 +1353,14 @@ export default function MapPage() {
     const url = `${window.location.origin}${import.meta.env.BASE_URL}?${qp}`;
     try {
       if (navigator.share) {
-        await navigator.share({ title: `Bus ${bus.route} on Synquify`, url });
+        await navigator.share({ title: `Public bus ${bus.route} on Synquify`, url });
       } else {
         await navigator.clipboard.writeText(url);
         toast({ title: "Link copied" });
       }
     } catch (err) {
       if ((err as Error).name !== "AbortError") {
-        toast({ title: "Couldn't share this bus", description: url });
+        toast({ title: "Couldn't share this public bus", description: url });
       }
     }
   };
@@ -1681,7 +1681,7 @@ export default function MapPage() {
                 </span>
                 <div className="min-w-0">
                   <div className="truncate text-[12px] font-semibold leading-tight">
-                    Bus {hoverAnchor.bus.vehicleLabel}
+                    Public bus {hoverAnchor.bus.vehicleLabel}
                   </div>
                   <div className="mt-0.5 truncate text-[11px] text-muted-foreground">
                     {activeCity
@@ -1708,7 +1708,7 @@ export default function MapPage() {
                     setHoveredId(null);
                     setHoverAnchor(null);
                   }}
-                  aria-label="Close bus preview"
+                  aria-label="Close public bus preview"
                   data-testid="button-close-hover-card"
                   className="grid h-5 w-5 place-items-center rounded-full border border-foreground/20 text-foreground/75 transition-colors hover:border-foreground hover:bg-foreground hover:text-background"
                 >
@@ -1850,10 +1850,10 @@ export default function MapPage() {
                           }
                         }
                       }}
-                      placeholder={`Search ${activeCity?.name ?? "city"} bus, route, or stop`}
+                      placeholder={`Search ${activeCity?.name ?? "city"} public bus, route, or stop`}
                       className="h-10 w-full rounded-r-full bg-transparent pl-2 pr-8 text-[13px] font-medium outline-none placeholder:text-muted-foreground/70"
                       data-testid="input-search-bus"
-                      aria-label="Search for a specific bus, route, or stop"
+                      aria-label="Search for a specific public bus, route, or stop"
                     />
                     {(searchText || routeFilter || selectedStop) && (
                       <button
@@ -1876,7 +1876,7 @@ export default function MapPage() {
                   className="rise absolute left-4 top-13 z-[950] inline-flex items-center gap-2 rounded-full border border-foreground/20 bg-background/95 px-3 py-1 text-[11px] font-semibold text-foreground shadow-md backdrop-blur-sm"
                   data-testid="search-prompt-hint"
                 >
-                  <span>Type a route number (e.g. 21G, 49) or a bus stop name…</span>
+                  <span>Type a route number (e.g. 21G, 49) or a public bus stop name…</span>
                   <button
                     type="button"
                     onClick={() => setSearchPromptActive(false)}
@@ -1900,7 +1900,7 @@ export default function MapPage() {
                     </div>
                   ) : searchResults.total === 0 && (stopSearchQuery.data?.length ?? 0) === 0 ? (
                     <div className="px-3 py-3 text-[12px] text-muted-foreground">
-                      No active bus, route, or stop matching "{debouncedQuery}" in{" "}
+                      No active public bus, route, or stop matching "{debouncedQuery}" in{" "}
                       {activeCity?.name}.
                     </div>
                   ) : (
@@ -1908,7 +1908,7 @@ export default function MapPage() {
                       {(stopSearchQuery.data?.length ?? 0) > 0 && (
                         <div className="border-b border-foreground/10 p-1.5">
                           <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-[.1em] text-muted-foreground">
-                            Matching bus stops
+                            Matching public bus stops
                           </div>
                           {(stopSearchQuery.data ?? []).slice(0, 5).map((st) => (
                             <button
@@ -1952,7 +1952,7 @@ export default function MapPage() {
                       {searchResults.buses.length > 0 && (
                         <div className="p-1.5">
                           <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-[.1em] text-muted-foreground">
-                            Specific buses ({searchResults.total})
+                            Specific public buses ({searchResults.total})
                           </div>
                           {searchResults.buses.map((b) => (
                             <button
@@ -2214,7 +2214,7 @@ export default function MapPage() {
                 className="pointer-events-auto max-w-xs rounded-md border border-foreground/15 bg-background/95 p-3 text-[13px]"
                 data-testid="empty-buses"
               >
-                <div className="font-semibold">No live buses currently active.</div>
+                <div className="font-semibold">No live public buses currently active.</div>
                 <div className="text-muted-foreground">
                   Try another route, stop, or clear your active filter.
                 </div>
@@ -2238,11 +2238,11 @@ export default function MapPage() {
                   : "Live Transit Map"}
               </div>
               <h2 className="mt-1 text-xl font-extrabold tracking-[-0.03em]">
-                Search for a route or bus stop
+                Search for a route or public bus stop
               </h2>
               <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">
-                Enter a route number, bus ID, or stop name in the search bar above — or
-                find your optimal bus route — to display the live buses serving that
+                Enter a route number, public bus ID, or stop name in the search bar above — or
+                find your optimal public bus route — to display the live public buses serving that
                 route or stop.
               </p>
               <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
@@ -2268,7 +2268,7 @@ export default function MapPage() {
                   data-testid="button-overlay-plan-trip"
                   className="inline-flex h-9 items-center gap-1.5 rounded-full border border-foreground bg-background px-4 text-[13px] font-semibold text-foreground transition-colors hover:bg-foreground hover:text-background"
                 >
-                  <Navigation className="h-3.5 w-3.5" /> Find your optimal bus route
+                  <Navigation className="h-3.5 w-3.5" /> Find your optimal public bus route
                 </button>
               </div>
             </div>
@@ -2288,7 +2288,7 @@ export default function MapPage() {
               {!hasActiveSelection
                 ? `${activeCity?.name ?? "Live"} · Search a route or stop`
                 : busesQuery.isLoading || (selectedStop && stopBusesQuery.isLoading)
-                  ? "Loading live buses…"
+                  ? "Loading live public buses…"
                   : plannedPrimaryRoutes.length > 0
                     ? `Planned ${plannedPrimaryRoutes.map((r) => `Route ${r}`).join(" + ")} · ${buses.length} live`
                     : selectedStop
@@ -2341,7 +2341,7 @@ export default function MapPage() {
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[.1em] text-muted-foreground">
                 <MapPin className="h-3 w-3 shrink-0 text-green-600" />
-                <span className="truncate">{activeCity?.name} · Bus Stop</span>
+                <span className="truncate">{activeCity?.name} · Public Bus Stop</span>
               </div>
               <div className="mt-0.5 flex items-center gap-2">
                 <span className="truncate text-[14px] font-extrabold tracking-[-0.02em] text-foreground">
@@ -2371,7 +2371,7 @@ export default function MapPage() {
               <div>
                 <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[.12em] text-muted-foreground">
                   <MapPin className="h-3.5 w-3.5 text-foreground" />
-                  {activeCity?.name} · Bus Stop
+                  {activeCity?.name} · Public Bus Stop
                 </div>
                 <h2 className="mt-1 text-2xl font-extrabold leading-tight tracking-[-0.03em]">
                   {stopBusesQuery.data?.stop.name ?? selectedStop.name}
@@ -2384,13 +2384,13 @@ export default function MapPage() {
 
             {stopBusesQuery.isLoading ? (
               <div className="mt-6 text-[13px] text-muted-foreground">
-                Loading routes &amp; live buses serving this stop…
+                Loading routes &amp; live public buses serving this stop…
               </div>
             ) : !stopBusesQuery.data ||
               (stopBusesQuery.data.routes.length === 0 &&
                 stopBusesQuery.data.buses.length === 0) ? (
               <div className="mt-6 rounded-md border border-foreground/15 p-3 text-[13px] text-muted-foreground">
-                No live buses are currently approaching this stop.
+                No live public buses are currently approaching this stop.
               </div>
             ) : (
               <>
@@ -2431,7 +2431,7 @@ export default function MapPage() {
 
                 <div className="mt-5 border-t border-foreground/10 pt-4">
                   <div className="text-[11px] font-semibold uppercase tracking-[.1em] text-muted-foreground">
-                    Live buses approaching ({stopBusesQuery.data.buses.length})
+                    Live public buses approaching ({stopBusesQuery.data.buses.length})
                   </div>
                   <div className="mt-2 space-y-1">
                     {stopBusesQuery.data.buses.slice(0, 15).map((sb) => (
@@ -2503,7 +2503,7 @@ export default function MapPage() {
               </span>
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 truncate text-[12px] font-bold text-foreground">
-                  <span className="truncate">Bus {selected.vehicleLabel}</span>
+                  <span className="truncate">Public bus {selected.vehicleLabel}</span>
                   <span className="shrink-0 rounded-sm bg-green-600 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[.06em] text-white">
                     {LIVE_STATUS_LABEL[selected.status]}
                   </span>
@@ -2620,7 +2620,7 @@ export default function MapPage() {
               className="mt-3 flex h-9 w-full items-center justify-center gap-1.5 rounded-md bg-green-600 px-3 text-[12.5px] font-bold text-white transition-opacity hover:opacity-90"
             >
               <MapPin className="h-3.5 w-3.5" />
-              Find Bus {selected.vehicleLabel} on Map
+              Find Public Bus {selected.vehicleLabel} on Map
             </button>
             <button
               type="button"
@@ -2629,7 +2629,7 @@ export default function MapPage() {
               className="mt-2 flex h-9 w-full items-center justify-center gap-1.5 rounded-md border border-foreground/30 px-3 text-[12.5px] font-bold transition-colors hover:border-foreground"
             >
               <Share2 className="h-3.5 w-3.5" />
-              Share this bus
+              Share this public bus
             </button>
 
             <dl className="mt-4 grid grid-cols-2 border-t border-foreground/10">
@@ -2757,7 +2757,7 @@ export default function MapPage() {
                     className="flex h-10 flex-1 items-center justify-center rounded-md bg-foreground text-[13px] font-bold text-background transition-opacity hover:opacity-90"
                     data-testid="button-filter-this-route"
                   >
-                    Track all Route {displayRoute} buses
+                    Track all Route {displayRoute} public buses
                   </button>
                 </div>
               );

@@ -1,8 +1,8 @@
-# Synquify - Your favorite open-source desi bus route tracker
+# Synquify - Your favorite open-source desi public bus route tracker
 
-**Synquify** is for everyone who has stood at a bus stop, leaned into the road, and got excited about a water tanker. It's a minimalistic, read-only, privacy-first web app that tracks buses live and finds you a bus route across Indian cities and states, using open transit feeds published through [reclaim.city](https://maps.reclaim.city).
+**Synquify** is for everyone who has stood at a public bus stop, leaned into the road, and got excited about a water tanker. It's a minimalistic, read-only, privacy-first web app that tracks public buses live and finds you a public bus route across Indian cities and states, using open transit feeds published through [reclaim.city](https://maps.reclaim.city).
 
-No login. No OTP. No sofa sale banner. Just buses.
+No login. No OTP. No sofa sale banner. Just public buses.
 
 ---
 
@@ -19,34 +19,34 @@ No login. No OTP. No sofa sale banner. Just buses.
 | Andhra Pradesh | APSRTC | Yes | Yes |
 | Chandigarh | CTU Tricity | Yes | Yes |
 
-Feeds have moods, and availability changes over time. For Ahmedabad, Telangana, Andhra Pradesh and Chandigarh, a feed more than 15 minutes old is not shown as live, because a bus from the past can't pick you up.
+Feeds have moods, and availability changes over time. For Ahmedabad, Telangana, Andhra Pradesh and Chandigarh, a feed more than 15 minutes old is not shown as live, because a public bus from the past can't pick you up.
 
 ---
 
 ## The cool stuff
 
 ### Live map (`/`)
-- **Search by route, bus ID or stop name.** Only the buses you asked for show up. No crowd, unlike the bus itself.
-- **Buses that actually move.** They bounce along their road path. For Ahmedabad, Telangana, Andhra Pradesh and Chandigarh, movement between GPS reports is **estimated** from speed and route shape.
-- **Stop-by-stop progress.** A stop is ticked off when the bus icon reaches it, with estimated minutes and IST time for what's ahead, where stop data exists.
-- **Share this bus.** Send a link to the exact bus. Far more honest than "5 minutes, bro".
+- **Search by route, public bus ID or stop name.** Only the public buses you asked for show up. No crowd, unlike the public bus itself.
+- **Public buses that actually move.** They bounce along their road path. For Ahmedabad, Telangana, Andhra Pradesh and Chandigarh, movement between GPS reports is **estimated** from speed and route shape.
+- **Stop-by-stop progress.** A stop is ticked off when the public bus icon reaches it, with estimated minutes and IST time for what's ahead, where stop data exists.
+- **Share this public bus.** Send a link to the exact public bus. Far more honest than "5 minutes, bro".
 - **Remembers your city** once you pick it, saved only in your browser.
 - **Filters and a thumb-friendly bottom sheet** for phones, tested by the laws of one-handed commuting.
 
-### Find your optimal bus route
+### Find your optimal public bus route
 - Pick where you are and where you're headed, leave now or later.
 - Choose **Least time** (you're late) or **Fewest transfers** (you're tired).
-- Transfer options appear only when every bus leg has a live GPS bus. No ghost buses.
-- Track a leg's live bus, then hop back to your results.
+- Transfer options appear only when every public bus leg has a live GPS public bus. No ghost public buses.
+- Track a leg's live public bus, then hop back to your results.
 
 ### Routes (`/routes`)
-- Browse active routes by live bus count, or search by route number or stop.
+- Browse active routes by live public bus count, or search by route number or stop.
 
 ### Home screen
 - Use your browser's "Add to Home screen" and Synquify gets its own icon. It deserves a spot next to your food delivery apps.
 
 ### Service hours notices
-- A heads-up on when city buses have usually stopped and restarted, so you don't wait for a bus that's asleep.
+- A heads-up on when city public buses have usually stopped and restarted, so you don't wait for a public bus that's asleep.
 - **These hours are approximate estimates, not official timetables.** No notice is shown for the Telangana and Andhra Pradesh state networks, or where hours are not defined.
 
 ### About (`/about`)
@@ -79,11 +79,11 @@ All take `?city=` where relevant (`chennai`, `bengaluru`, `delhi`, `mumbai`, `ah
 | Endpoint | Purpose |
 | :--- | :--- |
 | `GET /api/live/cities` | Supported cities and map viewports |
-| `GET /api/live/buses` | Live bus positions (`route`, `q`, `status`, map bounds) |
-| `GET /api/live/routes` | Active routes by live bus count |
-| `GET /api/live/bus-journey` | Stops and progress for one bus |
+| `GET /api/live/buses` | Live public bus positions (`route`, `q`, `status`, map bounds) |
+| `GET /api/live/routes` | Active routes by live public bus count |
+| `GET /api/live/bus-journey` | Stops and progress for one public bus |
 | `GET /api/live/stops` | Stop search |
-| `GET /api/live/stop-buses` | Buses serving a stop |
+| `GET /api/live/stop-buses` | Public buses serving a stop |
 | `GET /api/live/plan-trip` | Route planning (`from`, `to`, optional `time=HH:MM`) |
 
 ## Local development

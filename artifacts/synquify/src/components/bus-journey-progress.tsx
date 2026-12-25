@@ -200,7 +200,7 @@ export function BusJourneyProgress({
                       )}
                     >
                       Stop {stop.sequence}
-                      {isCurrent && " · Bus is here"}
+                      {isCurrent && " · Public bus is here"}
                       {isNext && " · Next stop"}
                       {isPassed && " · Covered"}
                     </span>

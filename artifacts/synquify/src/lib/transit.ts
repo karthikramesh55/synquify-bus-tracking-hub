@@ -42,7 +42,7 @@ export const DIRECTION_LABEL: Record<CheckinDirection, string> = {
   toward_center: "City center",
   toward_station: "Railway station",
   toward_airport: "Airport",
-  toward_bus_stand: "Main bus stand",
+  toward_bus_stand: "Main public bus stand",
 };
 export const DIRECTIONS = Object.keys(DIRECTION_LABEL) as CheckinDirection[];
 

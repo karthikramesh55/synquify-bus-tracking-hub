@@ -1,7 +1,7 @@
 {
   "name": "Synquify",
   "short_name": "Synquify",
-  "description": "Privacy-first live bus tracking across open transit cities.",
+  "description": "Privacy-first live public bus tracking across open transit cities.",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",

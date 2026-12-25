@@ -46,8 +46,8 @@ export function ServiceHoursBanner({
         <div className="min-w-0 flex-1">
           <div className="text-[12px] font-bold leading-snug">
             {isScheduled
-              ? `${status.cityName} (${status.operator}) buses don't usually run at ${scheduledTimeLabel} IST`
-              : `${status.cityName} (${status.operator}) buses have usually stopped by now`}
+              ? `${status.cityName} (${status.operator}) public buses don't usually run at ${scheduledTimeLabel} IST`
+              : `${status.cityName} (${status.operator}) public buses have usually stopped by now`}
           </div>
 
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] leading-snug text-amber-900/90 dark:text-amber-100/90">

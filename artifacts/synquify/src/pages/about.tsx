@@ -29,24 +29,24 @@ const CITIES = [
 const FEED_CREDITS = [
   { id: "chennai", operator: "Metropolitan Transport Corporation (MTC)", slug: "mapsv2" },
   { id: "bengaluru", operator: "Bangalore Metropolitan Transport Corporation (BMTC)", slug: "bengaluru" },
-  { id: "delhi", operator: "Delhi Transport Corporation (DTC) and Cluster buses", slug: "delhi" },
-  { id: "mumbai", operator: "BEST and Mumbai region bus operators", slug: "mumbai" },
+  { id: "delhi", operator: "Delhi Transport Corporation (DTC) and Cluster public buses", slug: "delhi" },
+  { id: "mumbai", operator: "BEST and Mumbai region public bus operators", slug: "mumbai" },
   { id: "ahmedabad", operator: "Ahmedabad Municipal Transport Service (AMTS)", slug: "amts" },
   { id: "telangana", operator: "Telangana State Road Transport Corporation (TGSRTC)", slug: "tgsrtc" },
   { id: "andhra", operator: "Andhra Pradesh State Road Transport Corporation (APSRTC)", slug: "apsrtc" },
-  { id: "chandigarh", operator: "Chandigarh tricity bus operators, including CTU", slug: "tricity" },
+  { id: "chandigarh", operator: "Chandigarh tricity public bus operators, including CTU", slug: "tricity" },
 ];
 
 const COMPARISON_ROWS = [
   {
-    topic: "Seeing where the bus actually is",
-    synquify: "Buses moving on the map from live GPS, with stop-by-stop progress.",
+    topic: "Seeing where the public bus actually is",
+    synquify: "Public buses moving on the map from live GPS, with stop-by-stop progress.",
     others: "A printed timetable that has never met real traffic.",
   },
   {
     topic: "Account & phone number",
     synquify: "Never asked. We don't want your number. We won't even text.",
-    others: "Login walls, OTPs, and \"Complete your profile!\" before you see one bus.",
+    others: "Login walls, OTPs, and \"Complete your profile!\" before you see one public bus.",
   },
   {
     topic: "App download & phone storage",
@@ -55,7 +55,7 @@ const COMPARISON_ROWS = [
   },
   {
     topic: "Clutter & distractions",
-    synquify: "Buses, stops, roads. A clean black-and-green map with zero ads.",
+    synquify: "Public buses, stops, roads. A clean black-and-green map with zero ads.",
     others: "Restaurant pins, cab upsells, and a banner for a sofa sale.",
   },
   {
@@ -67,29 +67,29 @@ const COMPARISON_ROWS = [
 
 const FEATURES = [
   {
-    title: "Live buses that actually move",
+    title: "Live public buses that actually move",
     description:
-      "Watch your bus bounce down the road instead of refreshing your hopes. In some regions the movement between GPS updates is an estimate, so keep one eye on the real road.",
+      "Watch your public bus bounce down the road instead of refreshing your hopes. In some regions the movement between GPS updates is an estimate, so keep one eye on the real road.",
   },
   {
     title: "Stop-by-stop progress",
     description:
-      "A stop gets ticked off when the bus icon reaches it. No more \"it says passed, but where is it?\" moments.",
+      "A stop gets ticked off when the public bus icon reaches it. No more \"it says passed, but where is it?\" moments.",
   },
   {
-    title: "Find your optimal bus route",
+    title: "Find your optimal public bus route",
     description:
       "Tell it where you are and where you're headed. Pick least time or fewest transfers, for those who would rather sit than sprint.",
   },
   {
-    title: "Search by route, bus or stop",
+    title: "Search by route, public bus or stop",
     description:
-      "Know the number? Type it. Only know the stop near the big temple? Type the stop name and see which buses serve it.",
+      "Know the number? Type it. Only know the stop near the big temple? Type the stop name and see which public buses serve it.",
   },
   {
-    title: "Share this bus",
+    title: "Share this public bus",
     description:
-      "Send your friend a link to the exact bus. It beats \"5 minutes, bro\" from someone who hasn't left home.",
+      "Send your friend a link to the exact public bus. It beats \"5 minutes, bro\" from someone who hasn't left home.",
   },
   {
     title: "Remembers your city",
@@ -104,7 +104,7 @@ const FEATURES = [
   {
     title: "Late-night reality check",
     description:
-      "Where we have estimated service hours, a notice says when buses have usually stopped. They're approximate, but kinder than waiting till sunrise.",
+      "Where we have estimated service hours, a notice says when public buses have usually stopped. They're approximate, but kinder than waiting till sunrise.",
   },
 ];
 
@@ -113,7 +113,7 @@ const PILLARS = [
     icon: UserX,
     title: "Zero accounts, ever",
     description:
-      "No sign-up, no password like Bus@123 to forget, no OTP that arrives after your bus has left. Just open Synquify and go.",
+      "No sign-up, no password like Bus@123 to forget, no OTP that arrives after your public bus has left. Just open Synquify and go.",
   },
   {
     icon: MonitorSmartphone,
@@ -151,7 +151,7 @@ export default function AboutPage() {
         />
 
         <div className="relative mx-auto w-full max-w-5xl px-4 py-12 sm:px-6 md:py-20">
-          <h1 className="rise whitespace-nowrap text-[clamp(1.2rem,5.3vw,3.15rem)] font-extrabold leading-[1.08] tracking-[-0.04em]">
+          <h1 className="rise whitespace-nowrap text-[clamp(1rem,4.5vw,3.15rem)] font-extrabold leading-[1.08] tracking-[-0.04em]">
             Know exactly which{" "}
             <span className="relative mx-[0.06em] inline-block">
               <span
@@ -159,14 +159,14 @@ export default function AboutPage() {
                 className="pointer-events-none absolute -inset-x-1.5 inset-y-0.5 rounded-full bg-green-500/35 blur-md"
               />
               <span className="relative text-green-400 drop-shadow-[0_0_14px_rgba(74,222,128,0.75)]">
-                bus
+                public bus
               </span>
             </span>{" "}
             to take
           </h1>
 
           <p className="rise mt-5 max-w-2xl text-[15px] leading-relaxed text-background/75 sm:text-[17px]">
-            Introducing Synquify - Your favorite open-source desi bus route
+            Introducing Synquify - Your favorite open-source desi public bus route
             tracker with your privacy as a priority
           </p>
 
@@ -185,7 +185,7 @@ export default function AboutPage() {
               className="inline-flex h-11 items-center gap-2 rounded-full border border-background/25 bg-background/10 px-5 text-[14px] font-semibold text-background transition-colors hover:bg-background hover:text-foreground"
             >
               <Navigation className="h-4 w-4" />
-              <span>Find your optimal bus route</span>
+              <span>Find your optimal public bus route</span>
             </Link>
             <Link
               href="/routes"
@@ -229,7 +229,7 @@ export default function AboutPage() {
               What is Synquify?
             </div>
             <h2 className="mt-2 text-3xl font-extrabold leading-[1.08] tracking-[-0.03em] md:text-4xl">
-              For everyone who has ever asked, "Anna, bus gaya kya?"
+              For everyone who has ever asked, "Anna, public bus gaya kya?"
             </h2>
           </div>
           <div className="space-y-4 text-[15px] leading-relaxed text-foreground/80">
@@ -237,18 +237,18 @@ export default function AboutPage() {
               You know the drill. You stand at the stop, lean into the road,
               squint at every big vehicle, and it's a water tanker. Again. The
               real questions are{" "}
-              <strong className="font-semibold text-foreground">where is my bus</strong>{" "}
+              <strong className="font-semibold text-foreground">where is my public bus</strong>{" "}
               and{" "}
-              <strong className="font-semibold text-foreground">which bus gets me there</strong>.
+              <strong className="font-semibold text-foreground">which public bus gets me there</strong>.
               Synquify answers both on one fast web page, for students, office
               warriors, parents, grandparents and lost first-timers.
             </p>
             <p>
-              Pick your city, type a bus number or stop name, and watch live
-              buses with stop-by-stop progress and estimated minutes to each
-              stop. Clueless about which bus to catch? Tap{" "}
+              Pick your city, type a public bus number or stop name, and watch live
+              public buses with stop-by-stop progress and estimated minutes to each
+              stop. Clueless about which public bus to catch? Tap{" "}
               <strong className="font-semibold text-foreground">
-                Find your optimal bus route
+                Find your optimal public bus route
               </strong>{" "}
               and let us do the thinking. You save your brain for the fight for
               a window seat.
@@ -311,12 +311,12 @@ export default function AboutPage() {
               How it compares
             </div>
             <h2 className="mt-2 text-3xl font-extrabold leading-[1.08] tracking-[-0.03em] md:text-4xl">
-              Why commuters pick Synquify over other bus apps &amp; Google Maps
+              Why commuters pick Synquify over other public bus apps &amp; Google Maps
             </h2>
             <p className="mt-2.5 text-[15px] text-foreground/70">
               General maps try to sell you restaurants, cabs, and everything in
               between. Synquify does one thing exceptionally well: getting you
-              on your bus without friction.
+              on your public bus without friction.
             </p>
           </div>
 
@@ -328,7 +328,7 @@ export default function AboutPage() {
                 Synquify
               </div>
               <div className="border-l border-background/15 px-5 py-3.5 text-background/70">
-                Other Bus Apps &amp; Google Maps
+                Other Public Bus Apps &amp; Google Maps
               </div>
             </div>
 
@@ -451,7 +451,7 @@ export default function AboutPage() {
           Thank you for the live feeds
         </h2>
         <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-foreground/75">
-          Every live bus on Synquify reaches us through{" "}
+          Every live public bus on Synquify reaches us through{" "}
           <a
             href="https://maps.reclaim.city"
             target="_blank"
@@ -461,7 +461,7 @@ export default function AboutPage() {
             reclaim.city
           </a>
           , a free and open public-interest project. Our sincere thanks to
-          reclaim.city for its support, and to the operators whose buses these
+          reclaim.city for its support, and to the operators whose public buses these
           feeds follow.
         </p>
         <ul className="mt-6 grid gap-3 sm:grid-cols-2">
@@ -493,7 +493,7 @@ export default function AboutPage() {
               Open-Source &amp; Free
             </div>
             <h2 className="mt-2 text-2xl font-extrabold tracking-[-0.03em] sm:text-3xl">
-              Your bus is probably closer than you think.
+              Your public bus is probably closer than you think.
             </h2>
             <p className="mt-2 text-[14px] leading-relaxed text-background/75">
               Map streets come from OpenStreetMap and live public bus positions
@@ -506,7 +506,7 @@ export default function AboutPage() {
               href="/"
               className="inline-flex h-11 items-center gap-2 rounded-full bg-green-600 px-5 text-[14px] font-bold text-white transition-colors hover:bg-green-500"
             >
-              <span>Track a bus now</span>
+              <span>Track a public bus now</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
             <a

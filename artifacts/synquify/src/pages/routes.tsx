@@ -171,7 +171,7 @@ export default function RoutesPage() {
       <div className="mt-6 grid grid-cols-2 border-l border-t border-foreground md:grid-cols-4">
         {[
           ["Active routes shown", totals.routes],
-          ["Buses on top routes", totals.activeBuses],
+          ["Public buses on top routes", totals.activeBuses],
           ["Moving", totals.movingBuses],
           ["Stopped", totals.stoppedBuses],
         ].map(([k, v], i) => (
@@ -206,7 +206,7 @@ export default function RoutesPage() {
             setQ(e.target.value);
             if (selectedStop) setSelectedStop(null);
           }}
-          placeholder={`Search ${activeCity?.name ?? "city"} route number or bus stop`}
+          placeholder={`Search ${activeCity?.name ?? "city"} route number or public bus stop`}
           className="h-12 w-full border-b-2 border-foreground bg-transparent pl-8 pr-9 text-lg font-medium outline-none placeholder:text-muted-foreground/60"
           data-testid="input-search-routes"
         />
@@ -233,7 +233,7 @@ export default function RoutesPage() {
           data-testid="routes-matching-stops"
         >
           <div className="text-[11px] font-semibold uppercase tracking-[.12em] text-muted-foreground">
-            Matching bus stops in {activeCity?.name}
+            Matching public bus stops in {activeCity?.name}
           </div>
           {stopsQuery.isLoading ? (
             <div className="mt-2 text-[13px] text-muted-foreground">
@@ -271,7 +271,7 @@ export default function RoutesPage() {
             <div>
               <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[.12em] text-muted-foreground">
                 <MapPin className="h-3.5 w-3.5 text-foreground" />
-                Stop serving routes &amp; live buses
+                Stop serving routes &amp; live public buses
               </div>
               <h2 className="mt-1 text-2xl font-extrabold tracking-[-0.03em]">
                 {stopData?.stop.name ?? selectedStop.name}
@@ -292,11 +292,11 @@ export default function RoutesPage() {
 
           {stopBusesQuery.isLoading ? (
             <div className="py-8 text-[13px] text-muted-foreground">
-              Loading live buses and routes serving {selectedStop.name}…
+              Loading live public buses and routes serving {selectedStop.name}…
             </div>
           ) : !stopData || (stopData.routes.length === 0 && stopData.buses.length === 0) ? (
             <div className="py-6 text-[13px] text-muted-foreground">
-              No live buses are currently approaching {selectedStop.name} right now.
+              No live public buses are currently approaching {selectedStop.name} right now.
             </div>
           ) : (
             <div className="mt-5 grid gap-6 md:grid-cols-2">
@@ -341,7 +341,7 @@ export default function RoutesPage() {
               {/* Specific live buses serving this stop */}
               <div>
                 <div className="text-[11px] font-semibold uppercase tracking-[.12em] text-muted-foreground">
-                  Live buses serving this stop ({stopData.buses.length})
+                  Live public buses serving this stop ({stopData.buses.length})
                 </div>
                 <ul className="mt-2 divide-y divide-foreground/10">
                   {stopData.buses.slice(0, 15).map((b) => {
@@ -425,7 +425,7 @@ export default function RoutesPage() {
             >
               <span className="min-w-20 shrink-0">Route</span>
               <span className="min-w-0 flex-1">Status</span>
-              <span className="text-right">Buses</span>
+              <span className="text-right">Public buses</span>
               <span className="w-5 shrink-0" aria-hidden="true" />
             </div>
           )}
@@ -438,7 +438,7 @@ export default function RoutesPage() {
                 {q.trim()
                   ? `No routes matching "${q.trim()}" in ${activeCity?.name ?? "this city"}`
                   : serviceStatus && !serviceStatus.isRunning
-                    ? `${serviceStatus.cityName} (${serviceStatus.operator}) buses have usually stopped by this hour`
+                    ? `${serviceStatus.cityName} (${serviceStatus.operator}) public buses have usually stopped by this hour`
                     : `No active routes currently reported for ${activeCity?.name ?? "this city"}`}
               </div>
               {!q.trim() && serviceStatus && !serviceStatus.isRunning && (

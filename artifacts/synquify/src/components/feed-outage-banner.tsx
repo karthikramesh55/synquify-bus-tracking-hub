@@ -28,7 +28,7 @@ export function FeedOutageBanner({ cityId, className }: { cityId: string; classN
       <div className="min-w-0 text-[11px] leading-snug">
         <div className="text-[12px] font-bold">Live tracking is unavailable in this city</div>
         <p className="mt-0.5 text-muted-foreground">
-          The GPS feed last updated on {when} IST, so no live buses are shown.
+          The GPS feed last updated on {when} IST, so no live public buses are shown.
         </p>
       </div>
     </div>

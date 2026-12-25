@@ -86,23 +86,23 @@ export function Shell({ children }: { children: ReactNode }) {
     <div className="flex min-h-[100dvh] flex-col">
       <header className="sticky top-0 z-[2000] flex h-14 items-center justify-between gap-1.5 border-b border-foreground/10 bg-background/90 px-3 backdrop-blur-md sm:gap-2 sm:px-4 md:px-6">
         <Wordmark />
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+        <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={handleTogglePlanner}
             data-testid="button-open-planner"
             className={cn(
-              "inline-flex h-9 shrink-0 items-center gap-1 rounded-full border px-2.5 text-[11px] font-bold transition-colors sm:gap-1.5 sm:px-3.5 sm:text-[13px]",
+              "inline-flex h-9 min-w-0 items-center gap-1 rounded-full border px-2.5 text-[11px] font-bold leading-tight transition-colors sm:gap-1.5 sm:px-3.5 sm:text-[13px]",
               plannerActive
                 ? "border-green-600 bg-green-600 text-white"
                 : "border-foreground bg-foreground text-background hover:opacity-90",
             )}
           >
             <Navigation className="h-3.5 w-3.5 shrink-0" />
-            <span className="whitespace-nowrap">Find your optimal bus route</span>
+            <span className="sm:whitespace-nowrap">Find your optimal public bus route</span>
           </button>
 
-          <div ref={menuRef} className="relative">
+          <div ref={menuRef} className="relative shrink-0">
             <button
               type="button"
               onClick={() => setMenuOpen((o) => !o)}

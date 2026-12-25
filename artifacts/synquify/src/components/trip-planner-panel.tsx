@@ -295,12 +295,12 @@ export function TripPlannerPanel({
     <div className="min-w-0">
       <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[.1em] text-muted-foreground">
         <Navigation className="h-3 w-3 shrink-0 text-green-600" />
-        <span className="truncate">{cityName} · Optimal bus route</span>
+        <span className="truncate">{cityName} · Optimal public bus route</span>
       </div>
       <div className="mt-0.5 truncate text-[13px] font-extrabold tracking-[-0.02em] text-foreground">
         {submitted?.from && submitted?.to
           ? `${submitted.from} → ${submitted.to}`
-          : "Find your optimal bus route"}
+          : "Find your optimal public bus route"}
         {activeOption ? (
           <span className="ml-1.5 font-mono text-[11px] font-bold text-green-700">
             · {activeOption.totalMin}m
@@ -333,10 +333,10 @@ export function TripPlannerPanel({
       <div className="rise p-4 md:p-5">
         <div className="hidden md:block">
           <div className="text-[11px] font-semibold uppercase tracking-[.12em] text-muted-foreground">
-            {cityName} · Fastest Bus Route
+            {cityName} · Fastest Public Bus Route
           </div>
           <h2 className="mt-1 text-xl font-extrabold tracking-[-0.03em]">
-            Find your optimal bus route
+            Find your optimal public bus route
           </h2>
         </div>
 
@@ -356,7 +356,7 @@ export function TripPlannerPanel({
           {/* Source Bus Stop */}
           <div className="relative">
             <label className="mb-1 block text-[10px] font-semibold uppercase tracking-[.1em] text-muted-foreground">
-              Source bus stop
+              Source public bus stop
             </label>
             <div className="relative">
               <span className="pointer-events-none absolute left-3 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full bg-green-600" />
@@ -369,7 +369,7 @@ export function TripPlannerPanel({
                   setFromInput(e.target.value);
                   setActiveField("from");
                 }}
-                placeholder="Source bus stop"
+                placeholder="Source public bus stop"
                 className="h-10 w-full rounded-md border border-foreground/25 bg-background pl-8 pr-8 text-[13px] font-medium outline-none focus:border-foreground"
                 data-testid="input-source-stop"
               />
@@ -425,7 +425,7 @@ export function TripPlannerPanel({
           {/* Destination Bus Stop */}
           <div className="relative">
             <label className="mb-1 block text-[10px] font-semibold uppercase tracking-[.1em] text-muted-foreground">
-              Destination bus stop
+              Destination public bus stop
             </label>
             <div className="relative">
               <span className="pointer-events-none absolute left-3 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full bg-foreground" />
@@ -437,7 +437,7 @@ export function TripPlannerPanel({
                   setToInput(e.target.value);
                   setActiveField("to");
                 }}
-                placeholder="Destination bus stop"
+                placeholder="Destination public bus stop"
                 className="h-10 w-full rounded-md border border-foreground/25 bg-background pl-8 pr-8 text-[13px] font-medium outline-none focus:border-foreground"
                 data-testid="input-destination-stop"
               />
@@ -525,7 +525,7 @@ export function TripPlannerPanel({
 
             {!departureTime ? (
               <p className="mt-1.5 text-[11px] text-muted-foreground">
-                Using live buses departing right now. Tap <span className="font-semibold text-foreground">Pick a time</span> to plan ahead.
+                Using live public buses departing right now. Tap <span className="font-semibold text-foreground">Pick a time</span> to plan ahead.
               </p>
             ) : (
               <div className="mt-2.5 space-y-2" data-testid="departure-time-controls">
@@ -613,7 +613,7 @@ export function TripPlannerPanel({
                 })()}
 
                 <p className="text-[11px] text-muted-foreground">
-                  Showing buses departing around{" "}
+                  Showing public buses departing around{" "}
                   <span className="font-semibold text-foreground">
                     {formatFriendly12h(departureTime)} IST
                   </span>
@@ -665,7 +665,7 @@ export function TripPlannerPanel({
 
           {isSameStop && (
             <p className="text-[11px] font-medium text-foreground/75" data-testid="trip-same-stop-warning">
-              Source and destination bus stops must be different.
+              Source and destination public bus stops must be different.
             </p>
           )}
 
@@ -744,10 +744,10 @@ export function TripPlannerPanel({
                           )}
                           <span className="rounded-full border border-foreground/20 bg-background px-2 py-0.5 text-[10px] font-semibold text-foreground/80">
                             {opt.changes === 0
-                              ? "Direct bus"
+                              ? "Direct public bus"
                               : opt.changes === 1
-                                ? "1 bus change"
-                                : `${opt.changes} bus changes`}
+                                ? "1 public bus change"
+                                : `${opt.changes} public bus changes`}
                           </span>
                         </div>
                         <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-muted-foreground tnum">
@@ -826,7 +826,7 @@ export function TripPlannerPanel({
                                       {walkTo}
                                     </span>{" "}
                                     {nextLeg?.route
-                                      ? `bus stop for Route ${nextLeg.route}`
+                                      ? `public bus stop for Route ${nextLeg.route}`
                                       : "stop"}
                                   </div>
                                 ) : walkFrom && walkTo ? (
@@ -866,8 +866,8 @@ export function TripPlannerPanel({
                                 <span className="text-[12.5px] font-extrabold text-foreground">
                                   {leg.liveVehicleLabel
                                     ? isTransferBus
-                                      ? `Change to Bus ${leg.liveVehicleLabel}`
-                                      : `Board Bus ${leg.liveVehicleLabel}`
+                                      ? `Change to Public Bus ${leg.liveVehicleLabel}`
+                                      : `Board Public Bus ${leg.liveVehicleLabel}`
                                     : isTransferBus
                                       ? `Change to Route ${leg.route}`
                                       : `Board Route ${leg.route}`}
@@ -934,12 +934,12 @@ export function TripPlannerPanel({
                                     className="inline-flex items-center gap-1.5 rounded-md bg-green-600 px-3 py-1.5 text-[11.5px] font-bold text-white transition-opacity hover:opacity-90"
                                   >
                                     <Bus className="h-3.5 w-3.5" />
-                                    Track live bus (Vehicle {leg.liveVehicleLabel})
+                                    Track live public bus (Vehicle {leg.liveVehicleLabel})
                                   </button>
                                   {leg.liveBusesOnRoute > 0 && leg.route && (
                                     <span className="text-[11px] text-muted-foreground tnum">
                                       {leg.liveBusesOnRoute}{" "}
-                                      {leg.liveBusesOnRoute === 1 ? "bus" : "buses"} currently
+                                      {leg.liveBusesOnRoute === 1 ? "public bus" : "public buses"} currently
                                       running on Route {leg.route}
                                     </span>
                                   )}
@@ -984,7 +984,7 @@ export function TripPlannerPanel({
                                           : "text-muted-foreground",
                                       )}
                                     >
-                                      No live GPS bus right now
+                                      No live GPS public bus right now
                                     </p>
                                   </div>
                                 );
@@ -1000,7 +1000,7 @@ export function TripPlannerPanel({
               </div>
             ) : plan ? (
               <div className="rounded-md border border-foreground/20 p-3 text-[12px] text-muted-foreground">
-                No routes currently have live GPS buses running on all transfer
+                No routes currently have live GPS public buses running on all transfer
                 legs. Try another departure time or a nearby stop.
               </div>
             ) : null}
