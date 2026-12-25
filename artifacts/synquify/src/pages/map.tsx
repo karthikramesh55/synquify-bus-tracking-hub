@@ -1,6 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { syncJourney } from "@/lib/journey-sync";
 import { useSearch, useLocation } from "wouter";
 import {
@@ -1803,43 +1811,64 @@ export default function MapPage() {
               >
                 <div className="relative flex h-10 w-full items-center rounded-full bg-background/95 backdrop-blur-sm">
                   {/* On phones the city chip gives way to the search field. */}
-                  <div
-                    className={cn(
-                      "relative flex h-10 shrink-0 items-center gap-1.5 rounded-l-full bg-foreground text-[13px] font-bold text-background transition-[padding] duration-300 focus-within:ring-2 focus-within:ring-green-500 sm:pl-4 sm:pr-3",
-                      searchFocused || searchText ? "pl-3.5 pr-2.5" : "pl-4 pr-3",
-                    )}
-                  >
-                    {(searchFocused || searchText) && (
-                      <MapPin className="h-4 w-4 sm:hidden" aria-hidden="true" />
-                    )}
-                    <span
+                  <DropdownMenu>
+                    <DropdownMenuTrigger
                       className={cn(
-                        "max-w-[6.5rem] truncate sm:max-w-none",
-                        (searchFocused || searchText) && "hidden sm:inline",
+                        "group flex h-10 shrink-0 items-center gap-1.5 rounded-l-full bg-foreground text-[13px] font-bold text-background outline-none transition-[padding] duration-300 focus-visible:ring-2 focus-visible:ring-green-500 sm:pl-4 sm:pr-3",
+                        searchFocused || searchText ? "pl-3.5 pr-2.5" : "pl-4 pr-3",
                       )}
-                      aria-hidden="true"
-                    >
-                      {activeCity?.name ?? "City"}
-                      {activeCity && <span className="hidden sm:inline"> ({activeCity.operator})</span>}
-                    </span>
-                    <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <select
-                      value={cityId}
-                      onChange={(e) => {
-                        saveCity(e.target.value);
-                        updateUrl(e.target.value, undefined, plannerOpen);
-                      }}
-                      className="absolute inset-0 h-full w-full cursor-pointer appearance-none bg-background text-foreground opacity-0"
                       data-testid="select-live-city"
-                      aria-label="Live feed city"
+                      aria-label={`Live feed city: ${activeCity?.name ?? "loading"}`}
                     >
-                      {(citiesQuery.data ?? []).map((c) => (
-                        <option key={c.id} value={c.id} className="bg-background text-foreground">
-                          {c.name} ({c.operator})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                      {(searchFocused || searchText) && (
+                        <MapPin className="h-4 w-4 sm:hidden" aria-hidden="true" />
+                      )}
+                      <span
+                        className={cn(
+                          "max-w-[6.5rem] truncate sm:max-w-none",
+                          (searchFocused || searchText) && "hidden sm:inline",
+                        )}
+                      >
+                        {activeCity?.name ?? "City"}
+                        {activeCity && <span className="hidden sm:inline"> ({activeCity.operator})</span>}
+                      </span>
+                      <ChevronDown
+                        className="h-3.5 w-3.5 shrink-0 transition-transform group-data-[state=open]:rotate-180"
+                        aria-hidden="true"
+                      />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent
+                      align="start"
+                      sideOffset={10}
+                      className="z-[2100] w-72 max-w-[calc(100vw-1.5rem)] rounded-2xl border-foreground/10 bg-background p-1.5 text-foreground shadow-[0_24px_50px_-16px_rgba(0,0,0,.35)]"
+                    >
+                      <DropdownMenuLabel className="px-3 pb-1.5 pt-2 text-[10px] font-bold uppercase tracking-[.14em] text-muted-foreground">
+                        Choose your city
+                      </DropdownMenuLabel>
+                      <DropdownMenuRadioGroup
+                        value={cityId}
+                        onValueChange={(next) => {
+                          saveCity(next);
+                          updateUrl(next, undefined, plannerOpen);
+                        }}
+                      >
+                        {(citiesQuery.data ?? []).map((c) => (
+                          <DropdownMenuRadioItem
+                            key={c.id}
+                            value={c.id}
+                            className="cursor-pointer rounded-xl py-2.5 pl-8 pr-3 focus:bg-foreground/[0.06] focus:text-foreground data-[state=checked]:bg-green-600/10 [&>span:first-child]:left-3 [&>span:first-child]:text-green-600"
+                          >
+                            <span className="min-w-0">
+                              <span className="block truncate text-[13px] font-bold leading-tight">{c.name}</span>
+                              <span className="block truncate text-[11px] font-medium text-muted-foreground">
+                                {c.operator}
+                              </span>
+                            </span>
+                          </DropdownMenuRadioItem>
+                        ))}
+                      </DropdownMenuRadioGroup>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
 
                   <div className="relative flex min-w-0 flex-1 items-center">
                     <Search className="pointer-events-none ml-3 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
