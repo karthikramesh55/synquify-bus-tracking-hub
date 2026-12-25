@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useSearch } from "wouter";
-import { Menu, Navigation, X } from "lucide-react";
+import { Menu, Navigation, X, Coffee } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const NAV = [
@@ -159,13 +159,24 @@ export function Shell({ children }: { children: ReactNode }) {
       <footer className="border-t border-foreground/10 bg-background px-4 py-2.5 text-center text-[12px] text-muted-foreground">
         Made with ❤️ by{" "}
         <a
-          href="https://github.com/karthikramesh55"
+          href="https://github.com/karthikramesh55/synquify-bus-tracking-hub"
           target="_blank"
           rel="noopener noreferrer"
           className="font-semibold text-foreground underline underline-offset-2 transition-opacity hover:opacity-75"
           data-testid="link-footer-author"
         >
-          karthikramesh55
+          Shinøbii (シノビイ)
+        </a>{" "}
+        |{" "}
+        <a
+          href="https://buymeacoffee.com/shinobii"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 whitespace-nowrap font-semibold text-foreground underline underline-offset-2 transition-opacity hover:opacity-75"
+          data-testid="link-footer-coffee"
+        >
+          <Coffee className="h-3.5 w-3.5" aria-hidden="true" />
+          Buy me a Coffee
         </a>
       </footer>
     </div>

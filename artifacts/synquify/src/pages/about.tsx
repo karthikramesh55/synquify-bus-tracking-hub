@@ -82,7 +82,7 @@ const FEATURES = [
       "Tell it where you are and where you're headed. Pick least time or fewest transfers, for those who would rather sit than sprint.",
   },
   {
-    title: "Search by route, public bus or stop",
+    title: "Search by bus route number, public bus number, bus stop keywords",
     description:
       "Know the number? Type it. Only know the stop near the big temple? Type the stop name and see which public buses serve it.",
   },
@@ -229,7 +229,7 @@ export default function AboutPage() {
               What is Synquify?
             </div>
             <h2 className="mt-2 text-3xl font-extrabold leading-[1.08] tracking-[-0.03em] md:text-4xl">
-              For everyone who has ever asked, "Anna, public bus gaya kya?"
+              For everyone who was told "just 5 more minutes" half an hour ago.
             </h2>
           </div>
           <div className="space-y-4 text-[15px] leading-relaxed text-foreground/80">

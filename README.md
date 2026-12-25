@@ -110,4 +110,4 @@ Live feeds and timetables come via [reclaim.city](https://maps.reclaim.city), wi
 
 ---
 
-**Made with ❤️ by [karthikramesh55](https://github.com/karthikramesh55)**
+**Made with ❤️ by [Shinøbii (シノビイ)](https://github.com/karthikramesh55/synquify-bus-tracking-hub) | [☕ Buy me a Coffee](https://buymeacoffee.com/shinobii)**
