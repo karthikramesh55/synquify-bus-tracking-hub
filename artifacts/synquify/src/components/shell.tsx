@@ -156,7 +156,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </div>
       </header>
       <main className="flex flex-1 flex-col">{children}</main>
-      <footer className="border-t border-foreground/10 bg-background px-4 py-2.5 text-center text-[12px] text-muted-foreground">
+      <footer className="border-t border-foreground/10 bg-background px-4 py-2.5 text-center text-[12px] text-muted-foreground [-webkit-text-size-adjust:100%] [text-size-adjust:100%]">
         Made with ❤️ by{" "}
         <a
           href="https://github.com/karthikramesh55/synquify-bus-tracking-hub"
@@ -172,10 +172,10 @@ export function Shell({ children }: { children: ReactNode }) {
           href="https://buymeacoffee.com/shinobii"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 whitespace-nowrap font-semibold text-foreground underline underline-offset-2 transition-opacity hover:opacity-75"
+          className="whitespace-nowrap font-semibold text-foreground underline underline-offset-2 transition-opacity hover:opacity-75"
           data-testid="link-footer-coffee"
         >
-          <Coffee className="h-3.5 w-3.5" aria-hidden="true" />
+          <Coffee className="mr-1 inline-block h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />
           Buy me a Coffee
         </a>
       </footer>
