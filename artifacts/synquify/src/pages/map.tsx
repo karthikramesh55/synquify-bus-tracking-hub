@@ -227,6 +227,7 @@ export default function MapPage() {
   const [searchText, setSearchText] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
+  const [searchFocused, setSearchFocused] = useState(false);
   const [searchPromptActive, setSearchPromptActive] = useState(false);
   const [selectedStop, setSelectedStop] = useState<LiveStopMatch | null>(null);
   const [activePlan, setActivePlan] = useState<TripPlanResponse | null>(null);
@@ -1801,14 +1802,34 @@ export default function MapPage() {
                 )}
               >
                 <div className="relative flex h-10 w-full items-center rounded-full bg-background/95 backdrop-blur-sm">
-                  <div className="relative shrink-0">
+                  {/* On phones the city chip gives way to the search field. */}
+                  <div
+                    className={cn(
+                      "relative flex h-10 shrink-0 items-center gap-1.5 rounded-l-full bg-foreground text-[13px] font-bold text-background transition-[padding] duration-300 focus-within:ring-2 focus-within:ring-green-500 sm:pl-4 sm:pr-3",
+                      searchFocused || searchText ? "pl-3.5 pr-2.5" : "pl-4 pr-3",
+                    )}
+                  >
+                    {(searchFocused || searchText) && (
+                      <MapPin className="h-4 w-4 sm:hidden" aria-hidden="true" />
+                    )}
+                    <span
+                      className={cn(
+                        "max-w-[6.5rem] truncate sm:max-w-none",
+                        (searchFocused || searchText) && "hidden sm:inline",
+                      )}
+                      aria-hidden="true"
+                    >
+                      {activeCity?.name ?? "City"}
+                      {activeCity && <span className="hidden sm:inline"> ({activeCity.operator})</span>}
+                    </span>
+                    <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <select
                       value={cityId}
                       onChange={(e) => {
                         saveCity(e.target.value);
                         updateUrl(e.target.value, undefined, plannerOpen);
                       }}
-                      className="h-10 appearance-none rounded-l-full bg-foreground pl-4 pr-9 text-[13px] font-bold text-background outline-none"
+                      className="absolute inset-0 h-full w-full cursor-pointer appearance-none opacity-0"
                       data-testid="select-live-city"
                       aria-label="Live feed city"
                     >
@@ -1818,7 +1839,6 @@ export default function MapPage() {
                         </option>
                       ))}
                     </select>
-                    <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-background" />
                   </div>
 
                   <div className="relative flex min-w-0 flex-1 items-center">
@@ -1828,9 +1848,11 @@ export default function MapPage() {
                       type="text"
                       value={searchText}
                       onFocus={() => {
+                        setSearchFocused(true);
                         setSearchOpen(true);
                         setFiltersOpen(false);
                       }}
+                      onBlur={() => setSearchFocused(false)}
                       onChange={(e) => {
                         setSearchText(e.target.value);
                         setSearchOpen(true);
@@ -1850,7 +1872,11 @@ export default function MapPage() {
                           }
                         }
                       }}
-                      placeholder={`Search ${activeCity?.name ?? "city"} public bus, route, or stop`}
+                      placeholder={
+                        window.matchMedia("(max-width: 639px)").matches
+                          ? "Route or stop"
+                          : `Search ${activeCity?.name ?? "city"} public bus, route, or stop`
+                      }
                       className="h-10 w-full rounded-r-full bg-transparent pl-2 pr-8 text-[13px] font-medium outline-none placeholder:text-muted-foreground/70"
                       data-testid="input-search-bus"
                       aria-label="Search for a specific public bus, route, or stop"
