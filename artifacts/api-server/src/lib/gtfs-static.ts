@@ -14,12 +14,19 @@ function cached<T>(load: () => Promise<T>): () => Promise<T> {
   let value: Promise<T> | null = null;
   let at = 0;
   return () => {
-    if (!value || Date.now() - at > TTL_MS) {
+    if (!value) {
       at = Date.now();
       value = load().catch((err) => {
         value = null;
         throw err;
       });
+    } else if (Date.now() - at > TTL_MS) {
+      // Keep serving the old copy while a new one loads.
+      at = Date.now();
+      load().then(
+        (fresh) => (value = Promise.resolve(fresh)),
+        () => (at = Date.now() - TTL_MS + 60_000),
+      );
     }
     return value;
   };
@@ -120,6 +127,43 @@ export function getGtfsRouteNames(slug: string): Promise<Map<string, string>> {
       );
     });
     routeNameLoaders.set(slug, loader);
+  }
+  return loader();
+}
+
+// ── Stop list for local name search ──────────────────────────────────────────
+
+export interface GtfsStop {
+  id: string;
+  name: string;
+  lat: number;
+  lng: number;
+  tripsADay: number;
+}
+
+const stopLoaders = new Map<string, () => Promise<GtfsStop[]>>();
+
+export function getGtfsStops(slug: string): Promise<GtfsStop[]> {
+  let loader = stopLoaders.get(slug);
+  if (!loader) {
+    loader = cached(async () => {
+      const zip = await getGtfsZip(slug);
+      const calls = new Map<string, number>();
+      await eachRow(await unzipEntry(zip, "stop_times.txt"), ["stop_id"], ([id]) => {
+        calls.set(id, (calls.get(id) ?? 0) + 1);
+      });
+      return parseCsv(await unzipEntry(zip, "stops.txt"))
+        .map((s) => ({
+          id: s.stop_id,
+          name: s.stop_name.trim(),
+          lat: Number(Number(s.stop_lat).toFixed(5)),
+          lng: Number(Number(s.stop_lon).toFixed(5)),
+          tripsADay: calls.get(s.stop_id) ?? 0,
+        }))
+        .filter((s) => s.name && s.tripsADay > 0)
+        .sort((a, b) => b.tripsADay - a.tripsADay);
+    });
+    stopLoaders.set(slug, loader);
   }
   return loader();
 }

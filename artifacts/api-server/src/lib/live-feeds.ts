@@ -1,6 +1,6 @@
 import { logger } from "./logger";
 import { attachPathTracks } from "./path-tracks";
-import { getGtfsRoute, getGtfsRouteNames } from "./gtfs-static";
+import { getGtfsRoute, getGtfsRouteNames, getGtfsStops, type GtfsStop } from "./gtfs-static";
 
 /**
  * Open Real-Time GTFS-Realtime Live Bus Feed Integration.
@@ -240,7 +240,8 @@ async function getCityRouteNameMap(city: LiveCityConfig): Promise<Map<string, st
   }
 
   const inflight = routeNameMapInflight.get(city.id);
-  if (inflight) return inflight;
+  // An expired map is still good enough to answer with while it refreshes.
+  if (inflight) return cached ? cached.map : inflight;
 
   const promise = (async () => {
     const map = new Map<string, string>();
@@ -297,6 +298,7 @@ async function getCityRouteNameMap(city: LiveCityConfig): Promise<Map<string, st
       }
     } catch (err) {
       logger.warn({ city: city.id, err }, "Failed to load static route name map");
+      if (cached) return cached.map;
     }
 
     routeNameMapCache.set(city.id, { map, fetchedAtMs: Date.now() });
@@ -306,7 +308,7 @@ async function getCityRouteNameMap(city: LiveCityConfig): Promise<Map<string, st
   });
 
   routeNameMapInflight.set(city.id, promise);
-  return promise;
+  return cached ? cached.map : promise;
 }
 
 function cleanRouteLabel(
@@ -1205,6 +1207,40 @@ const stopSearchCache = new Map<string, { items: LiveStopMatch[]; fetchedAtMs: n
 const STOP_BUSES_TTL_MS = 15_000;
 const stopBusesCache = new Map<string, { result: LiveStopBusesResult; fetchedAtMs: number }>();
 
+// Networks whose stop search is slow upstream are searched from their timetable.
+const LOCAL_STOP_SEARCH = ["tgsrtc", "apsrtc"];
+const localStops = new Map<string, GtfsStop[]>();
+
+async function loadLocalStops(system: string): Promise<void> {
+  try {
+    localStops.set(system, await getGtfsStops(system));
+  } catch (err) {
+    logger.warn({ err, system }, "Failed to load stop list");
+  }
+}
+
+function searchLocalStops(system: string, query: string): LiveStopMatch[] {
+  const stops = localStops.get(system);
+  if (!stops) return [];
+  const norm = (s: string) => s.toLowerCase().replace(/\s+/g, " ");
+  const q = norm(query);
+  // Stops arrive busiest first, so the first of each name is the one to keep.
+  const byName = new Map<string, LiveStopMatch>();
+  for (const stop of stops) {
+    const name = norm(stop.name);
+    if (name.includes(q) && !byName.has(name)) byName.set(name, stop);
+  }
+  const rank = ([name]: [string, LiveStopMatch]) => (name.startsWith(q) ? 0 : 1);
+  return [...byName].sort((a, b) => rank(a) - rank(b)).slice(0, 10).map(([, stop]) => stop);
+}
+
+/** Loads a region's data before the first visitor asks for it. */
+export async function warmCity(cityId: string): Promise<void> {
+  const system = transitSystemForCity(cityId);
+  if (LOCAL_STOP_SEARCH.includes(system)) await loadLocalStops(system);
+  await getCityLiveFeed(cityId);
+}
+
 export async function searchCityStops(
   cityId: string,
   query: string,
@@ -1213,6 +1249,11 @@ export async function searchCityStops(
   if (trimmed.length < 2) return [];
 
   const system = transitSystemForCity(cityId);
+  if (LOCAL_STOP_SEARCH.includes(system)) {
+    void loadLocalStops(system); // returns at once when loaded; refreshes when old
+    const local = searchLocalStops(system, trimmed);
+    if (local.length) return local;
+  }
   const key = `${system}:${trimmed.toLowerCase()}`;
   const cached = stopSearchCache.get(key);
   if (cached && Date.now() - cached.fetchedAtMs < STOP_SEARCH_TTL_MS) {

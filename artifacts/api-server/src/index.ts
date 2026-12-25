@@ -1,5 +1,6 @@
 import app from "./app";
 import { logger } from "./lib/logger";
+import { warmCity } from "./lib/live-feeds";
 
 const rawPort = process.env["PORT"];
 
@@ -22,4 +23,11 @@ app.listen(port, (err) => {
   }
 
   logger.info({ port }, "Server listening");
+
+  // One at a time, so the large timetable files are not unpacked together.
+  void (async () => {
+    for (const city of ["andhra", "telangana"]) {
+      await warmCity(city).catch((err) => logger.warn({ err, city }, "Warm-up failed"));
+    }
+  })();
 });
