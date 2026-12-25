@@ -1829,12 +1829,12 @@ export default function MapPage() {
                         saveCity(e.target.value);
                         updateUrl(e.target.value, undefined, plannerOpen);
                       }}
-                      className="absolute inset-0 h-full w-full cursor-pointer appearance-none opacity-0"
+                      className="absolute inset-0 h-full w-full cursor-pointer appearance-none bg-background text-foreground opacity-0"
                       data-testid="select-live-city"
                       aria-label="Live feed city"
                     >
                       {(citiesQuery.data ?? []).map((c) => (
-                        <option key={c.id} value={c.id}>
+                        <option key={c.id} value={c.id} className="bg-background text-foreground">
                           {c.name} ({c.operator})
                         </option>
                       ))}
