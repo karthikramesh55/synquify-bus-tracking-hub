@@ -1,10 +1,12 @@
-# Synquify — Your favorite open-source desi bus route tracker
+# Synquify - Your favorite open-source desi bus route tracker
 
-**Synquify** is a minimalistic, read-only, privacy-first web app for tracking buses live and finding a bus route across Indian cities and states, built on open transit feeds published through [reclaim.city](https://maps.reclaim.city).
+**Synquify** is for everyone who has stood at a bus stop, leaned into the road, and got excited about a water tanker. It's a minimalistic, read-only, privacy-first web app that tracks buses live and finds you a bus route across Indian cities and states, using open transit feeds published through [reclaim.city](https://maps.reclaim.city).
+
+No login. No OTP. No sofa sale banner. Just buses.
 
 ---
 
-## Coverage
+## Where it works
 
 | City / region | Operator | Live GPS | Stop-by-stop progress |
 | :--- | :--- | :--- | :--- |
@@ -17,47 +19,51 @@
 | Andhra Pradesh | APSRTC | Yes | Yes |
 | Chandigarh | CTU Tricity | Yes | Yes |
 
-Feed availability changes over time. A feed that is more than 15 minutes old is not shown as live, for Ahmedabad and the Telangana, Andhra Pradesh and Chandigarh feeds.
+Feeds have moods, and availability changes over time. For Ahmedabad, Telangana, Andhra Pradesh and Chandigarh, a feed more than 15 minutes old is not shown as live, because a bus from the past can't pick you up.
 
 ---
 
-## Features
+## The cool stuff
 
 ### Live map (`/`)
-- Search by route number, bus ID or stop name. Only the buses matching your selection are shown.
-- Filter by vehicle status, and tap a bus for its details.
-- Moving buses bounce and follow their road path. For Ahmedabad, Telangana, Andhra Pradesh and Chandigarh the movement between GPS reports is **estimated** from speed and route shape.
-- Selecting a bus shows its stops, progress, and estimated minutes and IST clock time for upcoming stops, where stop data exists.
-- A touch-friendly bottom sheet on phones.
+- **Search by route, bus ID or stop name.** Only the buses you asked for show up. No crowd, unlike the bus itself.
+- **Buses that actually move.** They bounce along their road path. For Ahmedabad, Telangana, Andhra Pradesh and Chandigarh, movement between GPS reports is **estimated** from speed and route shape.
+- **Stop-by-stop progress.** A stop is ticked off when the bus icon reaches it, with estimated minutes and IST time for what's ahead, where stop data exists.
+- **Share this bus.** Send a link to the exact bus. Far more honest than "5 minutes, bro".
+- **Remembers your city** once you pick it, saved only in your browser.
+- **Filters and a thumb-friendly bottom sheet** for phones, tested by the laws of one-handed commuting.
 
 ### Find your optimal bus route
-- Pick source and destination stops, leave now or at a chosen time.
-- Optimize for **Least time** or **Fewest transfers**.
-- Transfer options are shown only when every bus leg has a live GPS bus.
-- Track the live bus for a leg and return to your results.
+- Pick where you are and where you're headed, leave now or later.
+- Choose **Least time** (you're late) or **Fewest transfers** (you're tired).
+- Transfer options appear only when every bus leg has a live GPS bus. No ghost buses.
+- Track a leg's live bus, then hop back to your results.
 
 ### Routes (`/routes`)
 - Browse active routes by live bus count, or search by route number or stop.
 
+### Home screen
+- Use your browser's "Add to Home screen" and Synquify gets its own icon. It deserves a spot next to your food delivery apps.
+
 ### Service hours notices
-- Live, Routes and the route planner say when city buses have usually stopped and when they usually restart.
-- **These hours are approximate estimates, not official timetables.** No notice is shown for the Telangana and Andhra Pradesh state networks, or for hours that are not defined.
+- A heads-up on when city buses have usually stopped and restarted, so you don't wait for a bus that's asleep.
+- **These hours are approximate estimates, not official timetables.** No notice is shown for the Telangana and Andhra Pradesh state networks, or where hours are not defined.
 
 ### About (`/about`)
-- What Synquify is, a plain-English privacy note, and credits for every live feed. `/privacy` redirects here.
+- The story, a plain-English privacy note, and credits for every live feed. `/privacy` redirects here.
 
 ---
 
-## Privacy
+## Privacy (the boring part we take seriously)
 
 - No accounts, no ad trackers, no analytics cookies.
-- Synquify does not ask for your device location.
+- Synquify never asks for your device location. Your secret pani puri stop stays secret.
 - The hosting platform may set a technical `GAESA` cookie to route requests.
-- Your searches are sent to the Synquify server, which queries reclaim.city to answer them. Map tiles and road geometry come from third-party services.
+- Your searches are sent to the Synquify server, which uses reclaim.city data to answer them. Map tiles and road geometry come from third-party services.
 
 ---
 
-## Architecture
+## Under the bonnet
 
 A **pnpm TypeScript monorepo**:
 
@@ -104,4 +110,4 @@ Live feeds and timetables come via [reclaim.city](https://maps.reclaim.city), wi
 
 ---
 
-*Made with ❤️ by [karthikramesh55](https://github.com/karthikramesh55)*
+**Made with ❤️ by [karthikramesh55](https://github.com/karthikramesh55)**

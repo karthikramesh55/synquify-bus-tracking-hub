@@ -40,28 +40,71 @@ const FEED_CREDITS = [
 const COMPARISON_ROWS = [
   {
     topic: "Seeing where the bus actually is",
-    synquify: "Real buses moving live along the road, with stop-by-stop progress.",
-    others: "Often guesses from printed timetables that ignore real traffic.",
+    synquify: "Buses moving on the map from live GPS, with stop-by-stop progress.",
+    others: "A printed timetable that has never met real traffic.",
   },
   {
     topic: "Account & phone number",
-    synquify: "Never asked. Open the page and start tracking in one second.",
-    others: "Login walls, phone OTPs, email sign-ups, and profile prompts.",
+    synquify: "Never asked. We don't want your number. We won't even text.",
+    others: "Login walls, OTPs, and \"Complete your profile!\" before you see one bus.",
   },
   {
     topic: "App download & phone storage",
-    synquify: "Runs straight in your browser: 0 MB to install, zero updates.",
-    others: "Heavy apps that eat storage, drain battery, and push spam alerts.",
+    synquify: "Runs in your browser. Nothing to download from an app store.",
+    others: "\"Storage full\" - delete 40 good morning forwards to make room.",
   },
   {
     topic: "Clutter & distractions",
-    synquify: "Built purely for city buses: clean black-and-green map, zero ads.",
-    others: "Crowded with restaurant pins, sponsored banners, and cab upsells.",
+    synquify: "Buses, stops, roads. A clean black-and-green map with zero ads.",
+    others: "Restaurant pins, cab upsells, and a banner for a sofa sale.",
   },
   {
     topic: "Your privacy",
     synquify: "Never asks for your GPS location, never tracks or sells your trips.",
-    others: "Collects location history, ad IDs, and shares data across apps.",
+    others: "Knows you went for pani puri on Tuesday. Twice.",
+  },
+];
+
+const FEATURES = [
+  {
+    title: "Live buses that actually move",
+    description:
+      "Watch your bus bounce down the road instead of refreshing your hopes. In some regions the movement between GPS updates is an estimate, so keep one eye on the real road.",
+  },
+  {
+    title: "Stop-by-stop progress",
+    description:
+      "A stop gets ticked off when the bus icon reaches it. No more \"it says passed, but where is it?\" moments.",
+  },
+  {
+    title: "Find your optimal bus route",
+    description:
+      "Tell it where you are and where you're headed. Pick least time or fewest transfers, for those who would rather sit than sprint.",
+  },
+  {
+    title: "Search by route, bus or stop",
+    description:
+      "Know the number? Type it. Only know the stop near the big temple? Type the stop name and see which buses serve it.",
+  },
+  {
+    title: "Share this bus",
+    description:
+      "Send your friend a link to the exact bus. It beats \"5 minutes, bro\" from someone who hasn't left home.",
+  },
+  {
+    title: "Remembers your city",
+    description:
+      "Pick your city once from the list. It's saved only in your browser, so Mumbai folks aren't greeted by Chennai every morning.",
+  },
+  {
+    title: "Sits on your home screen",
+    description:
+      "Use your browser's \"Add to Home screen\" and Synquify gets its own icon, right next to the food apps you open far too often.",
+  },
+  {
+    title: "Late-night reality check",
+    description:
+      "Where we have estimated service hours, a notice says when buses have usually stopped. They're approximate, but kinder than waiting till sunrise.",
   },
 ];
 
@@ -70,19 +113,19 @@ const PILLARS = [
     icon: UserX,
     title: "Zero accounts, ever",
     description:
-      "No sign-up screens, no passwords to forget, no phone number or OTP required. Whether you take the bus twice a day or once a year, you just open Synquify and go.",
+      "No sign-up, no password like Bus@123 to forget, no OTP that arrives after your bus has left. Just open Synquify and go.",
   },
   {
     icon: MonitorSmartphone,
     title: "Effortless on phone & desktop",
     description:
-      "Planning your commute on a laptop at home or checking if you need to run on your smartphone at the stop, the layout adapts cleanly to any screen size so the live map stays front and center.",
+      "Plan on a laptop over morning chai, or check your phone mid-sprint to see if running is even worth it. The map fits both.",
   },
   {
     icon: Code2,
     title: "Open-source & free",
     description:
-      "No paid plans, no locked features, no pop-up ads. Synquify is built in the open so anyone can inspect how it works, suggest improvements, or help bring more cities onboard.",
+      "No premium plan, no locked features, no pop-up ads. The code is public, so peek inside, suggest fixes, or help bring your city onboard.",
   },
   {
     icon: ShieldCheck,
@@ -95,7 +138,7 @@ const PILLARS = [
 export default function AboutPage() {
   return (
     <div className="flex flex-1 flex-col bg-background text-foreground">
-      {/* Hero Section — Home-page feel in Synquify's black & green palette */}
+      {/* Hero Section - Home-page feel in Synquify's black & green palette */}
       <section className="relative overflow-hidden border-b border-foreground/15 bg-foreground text-background">
         {/* Subtle green ambient glow accents */}
         <div
@@ -186,27 +229,29 @@ export default function AboutPage() {
               What is Synquify?
             </div>
             <h2 className="mt-2 text-3xl font-extrabold leading-[1.08] tracking-[-0.03em] md:text-4xl">
-              Your calm, honest companion for everyday Indian bus rides.
+              For everyone who has ever asked, "Anna, bus gaya kya?"
             </h2>
           </div>
           <div className="space-y-4 text-[15px] leading-relaxed text-foreground/80">
             <p>
-              Public buses keep Indian cities moving, yet figuring out{" "}
-              <em>where your bus actually is</em> or{" "}
-              <em>which bus gets you there fastest</em> still feels like a
-              guessing game. Synquify fixes that in one clean, fast web page
-              anyone can use, from college students and daily office commuters
-              to parents, grandparents, and first-time visitors.
+              You know the drill. You stand at the stop, lean into the road,
+              squint at every big vehicle, and it's a water tanker. Again. The
+              real questions are{" "}
+              <strong className="font-semibold text-foreground">where is my bus</strong>{" "}
+              and{" "}
+              <strong className="font-semibold text-foreground">which bus gets me there</strong>.
+              Synquify answers both on one fast web page, for students, office
+              warriors, parents, grandparents and lost first-timers.
             </p>
             <p>
-              Pick your city, type any bus number or stop name, and watch live
-              buses glide along real streets with stop-by-stop progress and
-              estimated minutes to each stop. Not sure which bus to catch? Tap{" "}
+              Pick your city, type a bus number or stop name, and watch live
+              buses with stop-by-stop progress and estimated minutes to each
+              stop. Clueless about which bus to catch? Tap{" "}
               <strong className="font-semibold text-foreground">
                 Find your optimal bus route
               </strong>{" "}
-              and enter where you&apos;re starting and heading, and we&apos;ll
-              show you the quickest direct or transfer options right away.
+              and let us do the thinking. You save your brain for the fight for
+              a window seat.
             </p>
           </div>
         </div>
@@ -233,6 +278,29 @@ export default function AboutPage() {
             );
           })}
         </div>
+      </section>
+
+      {/* Feature highlights */}
+      <section
+        className="mx-auto w-full max-w-5xl px-4 pb-12 sm:px-6 md:pb-16"
+        data-testid="section-features"
+      >
+        <div className="text-[11px] font-bold uppercase tracking-[.14em] text-green-700">
+          The cool stuff
+        </div>
+        <h2 className="mt-2 text-3xl font-extrabold tracking-[-0.03em] md:text-4xl">
+          Less waiting and wondering, more boarding
+        </h2>
+        <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+          {FEATURES.map((feature) => (
+            <li key={feature.title} className="rounded-xl border border-foreground/15 bg-background p-5">
+              <h3 className="text-[16px] font-extrabold tracking-[-0.02em]">{feature.title}</h3>
+              <p className="mt-1.5 text-[14px] leading-relaxed text-foreground/75">
+                {feature.description}
+              </p>
+            </li>
+          ))}
+        </ul>
       </section>
 
       {/* Why Synquify vs Other Bus Apps & Google Maps */}
