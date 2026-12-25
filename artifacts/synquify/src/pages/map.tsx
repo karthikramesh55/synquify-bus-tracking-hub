@@ -56,7 +56,9 @@ import {
   Users,
   ChevronDown,
   SlidersHorizontal,
+  Share2,
 } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import {
   LIVE_REFRESH_MS,
@@ -131,6 +133,23 @@ function sampleRouteTrack(
   };
 }
 
+/** The last region picked, kept only in this browser. Storage can be blocked. */
+const CITY_KEY = "synquify:city";
+function savedCity(): string | null {
+  try {
+    return localStorage.getItem(CITY_KEY);
+  } catch {
+    return null;
+  }
+}
+function saveCity(cityId: string): void {
+  try {
+    localStorage.setItem(CITY_KEY, cityId);
+  } catch {
+    // Not remembering the region is fine.
+  }
+}
+
 function escapeHtmlText(raw: string): string {
   return raw
     .replace(/&/g, "&amp;")
@@ -175,7 +194,7 @@ export default function MapPage() {
   const search = useSearch();
   const [, navigate] = useLocation();
   const searchParams = useMemo(() => new URLSearchParams(search), [search]);
-  const rawCityParam = (searchParams.get("city") ?? "chennai").toLowerCase().trim();
+  const rawCityParam = (searchParams.get("city") ?? savedCity() ?? "chennai").toLowerCase().trim();
   const routeFilter = searchParams.get("route")?.trim() || undefined;
   const busParam = searchParams.get("bus")?.trim() || undefined;
   const busParamLat = searchParams.get("lat") != null ? Number(searchParams.get("lat")) : NaN;
@@ -1323,6 +1342,29 @@ export default function MapPage() {
     }
   };
 
+  const { toast } = useToast();
+  const shareBus = async (bus: LiveBus) => {
+    const qp = new URLSearchParams({
+      city: cityId,
+      bus: bus.vehicleLabel,
+      lat: String(bus.lat),
+      lng: String(bus.lng),
+    });
+    const url = `${window.location.origin}${import.meta.env.BASE_URL}?${qp}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: `Bus ${bus.route} on Synquify`, url });
+      } else {
+        await navigator.clipboard.writeText(url);
+        toast({ title: "Link copied" });
+      }
+    } catch (err) {
+      if ((err as Error).name !== "AbortError") {
+        toast({ title: "Couldn't share this bus", description: url });
+      }
+    }
+  };
+
   const updateUrl = (nextCity: string, nextRoute?: string, nextPlan?: boolean) => {
     const qp = new URLSearchParams();
     qp.set("city", nextCity);
@@ -1762,7 +1804,10 @@ export default function MapPage() {
                   <div className="relative shrink-0">
                     <select
                       value={cityId}
-                      onChange={(e) => updateUrl(e.target.value, undefined, plannerOpen)}
+                      onChange={(e) => {
+                        saveCity(e.target.value);
+                        updateUrl(e.target.value, undefined, plannerOpen);
+                      }}
                       className="h-10 appearance-none rounded-l-full bg-foreground pl-4 pr-9 text-[13px] font-bold text-background outline-none"
                       data-testid="select-live-city"
                       aria-label="Live feed city"
@@ -2577,6 +2622,15 @@ export default function MapPage() {
               <MapPin className="h-3.5 w-3.5" />
               Find Bus {selected.vehicleLabel} on Map
             </button>
+            <button
+              type="button"
+              onClick={() => void shareBus(selected)}
+              data-testid="button-share-bus"
+              className="mt-2 flex h-9 w-full items-center justify-center gap-1.5 rounded-md border border-foreground/30 px-3 text-[12.5px] font-bold transition-colors hover:border-foreground"
+            >
+              <Share2 className="h-3.5 w-3.5" />
+              Share this bus
+            </button>
 
             <dl className="mt-4 grid grid-cols-2 border-t border-foreground/10">
               {[
@@ -2585,7 +2639,7 @@ export default function MapPage() {
                 [
                   "Speed",
                   selected.speedKmh != null
-                    ? `${selected.speedKmh} km/h`
+                    ? `${selected.speedKmh} km/h${selected.status === "moving" && selected.speedKmh < 2 ? " at last ping" : ""}`
                     : selected.status === "stopped"
                       ? "0 km/h"
                       : "On route",
