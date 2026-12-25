@@ -15,12 +15,9 @@
 | Ahmedabad | AMTS | Yes | Yes |
 | Telangana (including Hyderabad) | TGSRTC | Yes | Yes |
 | Andhra Pradesh | APSRTC | Yes | Yes |
-| Odisha | OSRTC | Yes | Limited: many route numbers have no stop list |
-| Haryana | Haryana Roadways | Yes | Some routes missing |
 | Chandigarh | CTU Tricity | Yes | Yes |
-| Gurugram | GMCBL | Yes | Some buses missing |
 
-Feed availability changes over time. A feed that is more than 15 minutes old is not shown as live, for Ahmedabad and the six state and regional additions.
+Feed availability changes over time. A feed that is more than 15 minutes old is not shown as live, for Ahmedabad and the Telangana, Andhra Pradesh and Chandigarh feeds.
 
 ---
 
@@ -37,14 +34,13 @@ Feed availability changes over time. A feed that is more than 15 minutes old is 
 - Optimize for **Least time** or **Fewest transfers**.
 - Transfer options are shown only when every bus leg has a live GPS bus.
 - Track the live bus for a leg and return to your results.
-- Gurugram planning is computed from the published timetable: direct and one-change trips only, matched by stop name, without walking directions.
 
 ### Routes (`/routes`)
 - Browse active routes by live bus count, or search by route number or stop.
 
 ### Service hours notices
 - Live, Routes and the route planner say when city buses have usually stopped and when they usually restart.
-- **These hours are approximate estimates, not official timetables.** No notice is shown for the four state networks, or for hours that are not defined.
+- **These hours are approximate estimates, not official timetables.** No notice is shown for the Telangana and Andhra Pradesh state networks, or for hours that are not defined.
 
 ### About (`/about`)
 - What Synquify is, a plain-English privacy note, and credits for every live feed. `/privacy` redirects here.
@@ -66,12 +62,12 @@ A **pnpm TypeScript monorepo**:
 
 - `artifacts/synquify`: React, Vite, Tailwind CSS and Leaflet frontend
 - `artifacts/api-server`: Express 5 API with caching and per-visitor request limits
-- `artifacts/api-server/src/lib/gtfs-static.ts`: route names, stop-list fallback and Gurugram support from static GTFS files
+- `artifacts/api-server/src/lib/gtfs-static.ts`: route names and stop-list fallback from static GTFS files
 - `lib/api-spec`: OpenAPI contract and Orval codegen for `lib/api-client-react` and `lib/api-zod`
 
 ## API endpoints
 
-All take `?city=` where relevant (`chennai`, `bengaluru`, `delhi`, `mumbai`, `ahmedabad`, `telangana`, `andhra`, `odisha`, `haryana`, `chandigarh`, `gurugram`).
+All take `?city=` where relevant (`chennai`, `bengaluru`, `delhi`, `mumbai`, `ahmedabad`, `telangana`, `andhra`, `chandigarh`).
 
 | Endpoint | Purpose |
 | :--- | :--- |

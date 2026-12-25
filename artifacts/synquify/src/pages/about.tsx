@@ -22,10 +22,7 @@ const CITIES = [
   { id: "ahmedabad", name: "Ahmedabad" },
   { id: "telangana", name: "Telangana (Hyderabad)" },
   { id: "andhra", name: "Andhra Pradesh" },
-  { id: "odisha", name: "Odisha" },
-  { id: "haryana", name: "Haryana" },
   { id: "chandigarh", name: "Chandigarh" },
-  { id: "gurugram", name: "Gurugram" },
 ];
 
 // Live feed credits: city id, operator, and the feed's path on maps.reclaim.city.
@@ -37,10 +34,7 @@ const FEED_CREDITS = [
   { id: "ahmedabad", operator: "Ahmedabad Municipal Transport Service (AMTS)", slug: "amts" },
   { id: "telangana", operator: "Telangana State Road Transport Corporation (TGSRTC)", slug: "tgsrtc" },
   { id: "andhra", operator: "Andhra Pradesh State Road Transport Corporation (APSRTC)", slug: "apsrtc" },
-  { id: "odisha", operator: "Odisha State Road Transport Corporation (OSRTC)", slug: "osrtc" },
-  { id: "haryana", operator: "Haryana Roadways", slug: "hr" },
   { id: "chandigarh", operator: "Chandigarh tricity bus operators, including CTU", slug: "tricity" },
-  { id: "gurugram", operator: "Gurugram Metropolitan City Bus Limited (GMCBL)", slug: "gurugram" },
 ];
 
 const COMPARISON_ROWS = [
