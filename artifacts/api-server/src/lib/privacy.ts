@@ -48,6 +48,7 @@ interface DailyRateLimiterState {
   dailySalt: Buffer;
   checkinBuckets: Map<string, RateLimitBucket>;
   flagBuckets: Map<string, RateLimitBucket>;
+  apiBuckets: Map<string, RateLimitBucket>;
   /** Tracks `(ephemeralHash:checkinId)` purely in memory for today to prevent duplicate flags */
   flaggedPairs: Set<string>;
   /** Tracks `(ephemeralHash:cityId)` purely in memory for today to prevent duplicate pledges */
@@ -67,6 +68,7 @@ function createFreshDailyState(): DailyRateLimiterState {
     dailySalt: crypto.randomBytes(32),
     checkinBuckets: new Map(),
     flagBuckets: new Map(),
+    apiBuckets: new Map(),
     flaggedPairs: new Set(),
     pledgedPairs: new Set(),
   };
@@ -130,6 +132,20 @@ function checkSlidingWindow(
   }
 
   return { allowed: true, retryAfterSeconds: 0 };
+}
+
+/**
+ * Per-visitor request limits for the live endpoints. Trip planning and bus
+ * journeys are the most expensive, so they get a lower limit. The limits are
+ * generous because many mobile users can share one IP address.
+ */
+export function checkApiRateLimit(
+  req: Request,
+  expensive: boolean,
+): { allowed: boolean; retryAfterSeconds: number } {
+  const state = ensureFreshDailyState();
+  const key = `${expensive ? "x" : "a"}:${computeEphemeralIpHash(req)}`;
+  return checkSlidingWindow(state.apiBuckets, key, expensive ? 60 : 600, 60_000);
 }
 
 /**

@@ -17,17 +17,30 @@ import {
   planCityTrip,
   type NormalizedLiveBus,
 } from "../lib/live-feeds";
+import { checkApiRateLimit } from "../lib/privacy";
 
 const router: IRouter = Router();
 
 const MAX_RETURNED_BUSES = 140;
+
+router.use("/live", (req: Request, res: Response, next) => {
+  const expensive = req.path === "/plan-trip" || req.path === "/bus-journey";
+  const limit = checkApiRateLimit(req, expensive);
+  if (!limit.allowed) {
+    res.setHeader("Retry-After", String(limit.retryAfterSeconds));
+    res.status(429).json({ error: "Too many requests. Please wait a minute and try again." });
+    return;
+  }
+  next();
+});
 
 /**
  * GET /api/live/cities
  * Returns only cities with verified, open, real-time GTFS-RT bus GPS feeds.
  */
 router.get("/live/cities", (_req: Request, res: Response) => {
-  res.setHeader("Cache-Control", "public, max-age=3600, stale-while-revalidate=86400");
+  // Always revalidate, so newly added cities appear on the next page load.
+  res.setHeader("Cache-Control", "no-cache");
   res.json(
     LIVE_CITIES.map((c) => ({
       id: c.id,

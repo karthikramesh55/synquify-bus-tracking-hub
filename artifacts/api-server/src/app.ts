@@ -9,7 +9,8 @@ const app: Express = express();
 
 // Trust the reverse proxy so req.ip can be hashed ephemerally for rate limiting
 // (raw IPs are never logged, persisted, or returned).
-app.set("trust proxy", 1);
+// Skip internal proxy hops so req.ip is the visitor, not the local proxy.
+app.set("trust proxy", ["loopback", "uniquelocal"]);
 app.disable("x-powered-by");
 
 // Lightweight security & privacy headers

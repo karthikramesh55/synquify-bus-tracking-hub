@@ -66,7 +66,7 @@ Feed availability changes over time. A feed that is more than 15 minutes old is 
 A **pnpm TypeScript monorepo**:
 
 - `artifacts/synquify`: React, Vite, Tailwind CSS and Leaflet frontend
-- `artifacts/api-server`: Express 5 API with caching
+- `artifacts/api-server`: Express 5 API with caching and per-visitor request limits
 - `artifacts/api-server/src/lib/gtfs-static.ts`: route names, stop-list fallback and Gurugram support from static GTFS files
 - `lib/api-spec`: OpenAPI contract and Orval codegen for `lib/api-client-react` and `lib/api-zod`
 

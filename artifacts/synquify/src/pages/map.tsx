@@ -183,6 +183,8 @@ export default function MapPage() {
 
   const citiesQuery = useListLiveCities({
     query: { queryKey: getListLiveCitiesQueryKey() },
+    // Skip any older cached copy of the city list.
+    request: { cache: "no-cache" },
   });
 
   const cityId = useMemo(() => {
