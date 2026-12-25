@@ -22,13 +22,13 @@ function cached<T>(load: () => Promise<T>): () => Promise<T> {
   };
 }
 
-async function download(url: string): Promise<Buffer> {
+export async function download(url: string): Promise<Buffer> {
   const res = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(30_000) });
   if (!res.ok) throw new Error(`GTFS download HTTP ${res.status}`);
   return Buffer.from(await res.arrayBuffer());
 }
 
-function unzipEntry(zip: Buffer, name: string): string {
+export function unzipEntry(zip: Buffer, name: string): string {
   const end = zip.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
   if (end < 0) throw new Error("Invalid zip");
   let p = zip.readUInt32LE(end + 16);
@@ -45,7 +45,7 @@ function unzipEntry(zip: Buffer, name: string): string {
   throw new Error(`Missing ${name} in GTFS zip`);
 }
 
-function parseCsv(text: string): Array<Record<string, string>> {
+export function parseCsv(text: string): Array<Record<string, string>> {
   const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/).filter(Boolean);
   const split = (line: string) => {
     if (!line.includes('"')) return line.split(",");

@@ -26,6 +26,7 @@ Feed availability changes over time. A feed that is more than 15 minutes old is 
 ### Live map (`/`)
 - Search by route number, bus ID or stop name. Only the buses matching your selection are shown.
 - Filter by vehicle status, and tap a bus for its details.
+- Moving buses bounce and follow their road path. For Ahmedabad, Telangana, Andhra Pradesh and Chandigarh the movement between GPS reports is **estimated** from speed and route shape.
 - Selecting a bus shows its stops, progress, and estimated minutes and IST clock time for upcoming stops, where stop data exists.
 - A touch-friendly bottom sheet on phones.
 

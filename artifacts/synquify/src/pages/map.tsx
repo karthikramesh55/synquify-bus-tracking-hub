@@ -905,7 +905,7 @@ export default function MapPage() {
 
       const isSelected = bus.id === selectedId;
       const isHovered = bus.id === hoveredId;
-      const rolling = motionLive && bus.routeTracked && bus.status === "moving" && !isHovered;
+      const rolling = motionLive && bus.status === "moving" && !isHovered;
       const freshness = Math.max(0.45, Math.min(1, 1 - bus.updatedSecondsAgo / 600));
       const iconKey = `${bus.route}|${bus.status}|${isSelected ? 1 : 0}|${isHovered ? 1 : 0}|${state.facingLeft ? 1 : 0}|${rolling ? 1 : 0}`;
 

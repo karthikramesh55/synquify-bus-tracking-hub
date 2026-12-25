@@ -1,4 +1,5 @@
 import { logger } from "./logger";
+import { attachPathTracks } from "./path-tracks";
 import { getGtfsRoute, getGtfsRouteNames } from "./gtfs-static";
 
 /**
@@ -609,6 +610,14 @@ export async function getCityLiveFeed(cityId: string): Promise<CachedCityFeed> {
             vehicleInfoRoutes,
             routeNameMap,
           );
+
+          const tripByBusId = new Map<string, string>();
+          for (const e of payload.entity ?? []) {
+            const rawId = e.vehicle?.vehicle?.id || e.id;
+            const tripId = e.vehicle?.trip?.tripId;
+            if (rawId && tripId) tripByBusId.set(`${city.id}:${rawId}`, tripId);
+          }
+          attachPathTracks(city.id, normalized.buses, tripByBusId, normalized.snapshotEpochSec);
         }
 
         const entry: CachedCityFeed = {
