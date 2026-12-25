@@ -1,4 +1,5 @@
 import { logger } from "./logger";
+import { getGtfsRoute, getGtfsRouteNames, gurugramTransit } from "./gtfs-static";
 
 /**
  * Open Real-Time GTFS-Realtime Live Bus Feed Integration.
@@ -94,6 +95,78 @@ export const LIVE_CITIES: readonly LiveCityConfig[] = [
     centerLat: 23.0225,
     centerLng: 72.5714,
     defaultZoom: 13,
+    feedProvider: "Reclaim City GTFS-RT",
+    hasLiveNow: false,
+  },
+  {
+    id: "telangana",
+    slug: "tgsrtc",
+    name: "Telangana (Hyderabad)",
+    operator: "TGSRTC",
+    state: "Telangana",
+    centerLat: 17.385,
+    centerLng: 78.4867,
+    defaultZoom: 12,
+    feedProvider: "Reclaim City GTFS-RT",
+    hasLiveNow: false,
+  },
+  {
+    id: "andhra",
+    slug: "apsrtc",
+    name: "Andhra Pradesh",
+    operator: "APSRTC",
+    state: "Andhra Pradesh",
+    centerLat: 16.5062,
+    centerLng: 80.648,
+    defaultZoom: 11,
+    feedProvider: "Reclaim City GTFS-RT",
+    hasLiveNow: false,
+  },
+  {
+    id: "odisha",
+    slug: "osrtc",
+    name: "Odisha",
+    operator: "OSRTC",
+    state: "Odisha",
+    centerLat: 20.2961,
+    centerLng: 85.8245,
+    defaultZoom: 11,
+    feedProvider: "Reclaim City GTFS-RT",
+    hasLiveNow: false,
+  },
+  {
+    id: "haryana",
+    slug: "hr",
+    name: "Haryana",
+    operator: "Haryana Roadways",
+    state: "Haryana",
+    centerLat: 29.2,
+    centerLng: 76.3,
+    defaultZoom: 8,
+    feedProvider: "Reclaim City GTFS-RT",
+    hasLiveNow: false,
+  },
+  {
+    id: "chandigarh",
+    slug: "tricity",
+    name: "Chandigarh",
+    operator: "CTU Tricity",
+    state: "Chandigarh",
+    centerLat: 30.7333,
+    centerLng: 76.7794,
+    defaultZoom: 12,
+    feedProvider: "Reclaim City GTFS-RT",
+    hasLiveNow: false,
+  },
+  {
+    id: "gurugram",
+    slug: "gurugram",
+    name: "Gurugram",
+    operator: "GMCBL",
+    state: "Haryana",
+    centerLat: 28.4595,
+    centerLng: 77.0266,
+    defaultZoom: 12,
     feedProvider: "Reclaim City GTFS-RT",
     hasLiveNow: false,
   },
@@ -239,6 +312,13 @@ async function getCityRouteNameMap(city: LiveCityConfig): Promise<Map<string, st
           if (strippedPrefix && !map.has(strippedPrefix)) {
             map.set(strippedPrefix, cleaned);
           }
+        }
+      }
+
+      // These feeds use internal route IDs; public names come from the GTFS zip.
+      if (["telangana", "andhra", "haryana", "gurugram"].includes(city.id)) {
+        for (const [routeId, shortName] of await getGtfsRouteNames(city.slug)) {
+          if (shortName) map.set(routeId, formatPublicRouteName(shortName, city.id));
         }
       }
 
@@ -715,12 +795,31 @@ function transitSystemForCity(cityId: string): string {
   switch (cityId) {
     case "ahmedabad":
       return "amts";
+    case "telangana":
+      return "tgsrtc";
+    case "andhra":
+      return "apsrtc";
+    case "odisha":
+      return "osrtc";
+    case "haryana":
+      return "hr";
+    case "chandigarh":
+      return "tricity";
     default:
       return cityId;
   }
 }
 
 async function fetchJsonWithTimeout<T>(url: string, timeoutMs = 8_000): Promise<T | null> {
+  if (url.startsWith("https://api.reclaim.city/") && url.includes("system=gurugram&")) {
+    return gurugramTransit(new URL(url)).then(
+      (data) => data as T,
+      (err) => {
+        logger.warn({ err }, "Gurugram timetable lookup failed");
+        return null;
+      },
+    );
+  }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -787,7 +886,13 @@ async function fetchRouteSchedule(
 
   const url = `https://api.reclaim.city/transit/v1/route?system=${encodeURIComponent(system)}&route=${encodeURIComponent(routeCode)}`;
   const promise = fetchJsonWithTimeout<RawRoutePayload>(url, 8_000)
-    .then((payload) => {
+    .then(async (payload) => {
+      if (!payload?.directions?.length && ["tgsrtc", "apsrtc", "hr"].includes(system)) {
+        payload = await getGtfsRoute(system, routeCode).catch((err) => {
+          logger.warn({ err, system, routeCode }, "GTFS route fallback failed");
+          return null;
+        });
+      }
       if (payload && Array.isArray(payload.directions) && payload.directions.length > 0) {
         setBoundedCache(
           routeStopsCache,

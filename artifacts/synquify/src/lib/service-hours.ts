@@ -123,6 +123,28 @@ export const CITY_SERVICE_SCHEDULES: Record<string, CityServiceSchedule> = {
     ),
     nightNote: "Limited PMPML night buses on select corridors may still run.",
   },
+  chandigarh: {
+    cityId: "chandigarh",
+    cityName: "Chandigarh",
+    operator: "CTU Tricity",
+    days: makeWeekSchedule(
+      { startMin: 5 * 60 + 30, endMin: 23 * 60 },
+      { startMin: 5 * 60 + 30, endMin: 23 * 60 },
+      { startMin: 5 * 60 + 30, endMin: 23 * 60 },
+    ),
+    nightNote: "A few night trips may still appear on live GPS.",
+  },
+  gurugram: {
+    cityId: "gurugram",
+    cityName: "Gurugram",
+    operator: "GMCBL",
+    days: makeWeekSchedule(
+      { startMin: 6 * 60, endMin: 22 * 60 + 30 },
+      { startMin: 6 * 60, endMin: 22 * 60 + 30 },
+      { startMin: 6 * 60, endMin: 22 * 60 + 30 },
+    ),
+    nightNote: "A few early or late trips may still appear on live GPS.",
+  },
   ahmedabad: {
     cityId: "ahmedabad",
     cityName: "Ahmedabad",

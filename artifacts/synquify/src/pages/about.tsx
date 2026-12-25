@@ -22,6 +22,28 @@ const CITIES = [
   { id: "mumbai", name: "Mumbai" },
   { id: "pune", name: "Pune" },
   { id: "ahmedabad", name: "Ahmedabad" },
+  { id: "telangana", name: "Telangana (Hyderabad)" },
+  { id: "andhra", name: "Andhra Pradesh" },
+  { id: "odisha", name: "Odisha" },
+  { id: "haryana", name: "Haryana" },
+  { id: "chandigarh", name: "Chandigarh" },
+  { id: "gurugram", name: "Gurugram" },
+];
+
+// Live feed credits: city id, operator, and the feed's path on maps.reclaim.city.
+const FEED_CREDITS = [
+  { id: "chennai", operator: "Metropolitan Transport Corporation (MTC)", slug: "mapsv2" },
+  { id: "bengaluru", operator: "Bangalore Metropolitan Transport Corporation (BMTC)", slug: "bengaluru" },
+  { id: "delhi", operator: "Delhi Transport Corporation (DTC) and Cluster buses", slug: "delhi" },
+  { id: "mumbai", operator: "BEST and Mumbai region bus operators", slug: "mumbai" },
+  { id: "pune", operator: "Pune Mahanagar Parivahan Mahamandal (PMPML)", slug: "pune" },
+  { id: "ahmedabad", operator: "Ahmedabad Municipal Transport Service (AMTS)", slug: "amts" },
+  { id: "telangana", operator: "Telangana State Road Transport Corporation (TGSRTC)", slug: "tgsrtc" },
+  { id: "andhra", operator: "Andhra Pradesh State Road Transport Corporation (APSRTC)", slug: "apsrtc" },
+  { id: "odisha", operator: "Odisha State Road Transport Corporation (OSRTC)", slug: "osrtc" },
+  { id: "haryana", operator: "Haryana Roadways", slug: "hr" },
+  { id: "chandigarh", operator: "Chandigarh tricity bus operators, including CTU", slug: "tricity" },
+  { id: "gurugram", operator: "Gurugram Metropolitan City Bus Limited (GMCBL)", slug: "gurugram" },
 ];
 
 const COMPARISON_ROWS = [
@@ -144,7 +166,7 @@ export default function AboutPage() {
           {/* Quick city jump pills */}
           <div className="rise mt-9 border-t border-background/15 pt-6">
             <div className="text-[11px] font-semibold uppercase tracking-[.12em] text-background/55">
-              Live right now in {puneOutage ? 5 : 6} Indian cities. Jump straight in:
+              Live right now in {CITIES.length - (puneOutage ? 1 : 0)} Indian cities and regions. Jump straight in:
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
               {CITIES.map((city) => (
@@ -360,6 +382,51 @@ export default function AboutPage() {
             </div>
           </div>
         </div>
+      </section>
+
+      {/* Credits for every live feed used */}
+      <section
+        className="mx-auto w-full max-w-5xl px-4 pb-12 sm:px-6 md:pb-16"
+        data-testid="section-feed-credits"
+      >
+        <div className="text-[11px] font-bold uppercase tracking-[.14em] text-green-700">
+          Credits
+        </div>
+        <h2 className="mt-2 text-3xl font-extrabold tracking-[-0.03em] md:text-4xl">
+          Thank you for the live feeds
+        </h2>
+        <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-foreground/75">
+          Every live bus on Synquify reaches us through{" "}
+          <a
+            href="https://maps.reclaim.city"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold text-foreground underline"
+          >
+            reclaim.city
+          </a>
+          , a free and open public-interest project. Our sincere thanks to
+          reclaim.city for its support, and to the operators whose buses these
+          feeds follow.
+        </p>
+        <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+          {FEED_CREDITS.map((feed) => (
+            <li key={feed.id} className="rounded-xl border border-foreground/15 bg-background p-4">
+              <div className="text-[11px] font-bold uppercase tracking-[.1em] text-muted-foreground">
+                {CITIES.find((c) => c.id === feed.id)?.name}
+              </div>
+              <div className="mt-1 text-[14px] font-bold leading-snug">{feed.operator}</div>
+              <a
+                href={`https://maps.reclaim.city/${feed.slug}/`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-1.5 inline-block text-[12px] font-semibold text-green-700 underline"
+              >
+                Feed via reclaim.city
+              </a>
+            </li>
+          ))}
+        </ul>
       </section>
 
       {/* Open-Source & Ready-to-Ride Closing Banner */}
