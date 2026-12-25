@@ -2,7 +2,10 @@
  * Static GTFS support using Reclaim City's published zips: public route names
  * and stop lists for routes the feeds and transit API do not fully describe.
  */
-import { inflateRawSync } from "node:zlib";
+import { promisify } from "node:util";
+import { inflateRaw } from "node:zlib";
+
+const inflate = promisify(inflateRaw);
 
 const TTL_MS = 6 * 60 * 60_000;
 const HEADERS = { "User-Agent": "Synquify/0.4 (open-transit-map)" };
@@ -28,7 +31,7 @@ export async function download(url: string): Promise<Buffer> {
   return Buffer.from(await res.arrayBuffer());
 }
 
-export function unzipEntry(zip: Buffer, name: string): string {
+export async function unzipEntry(zip: Buffer, name: string): Promise<string> {
   const end = zip.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
   if (end < 0) throw new Error("Invalid zip");
   let p = zip.readUInt32LE(end + 16);
@@ -38,7 +41,7 @@ export function unzipEntry(zip: Buffer, name: string): string {
       const local = zip.readUInt32LE(p + 42);
       const start = local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28);
       const data = zip.subarray(start, start + zip.readUInt32LE(p + 20));
-      return (zip.readUInt16LE(p + 10) === 8 ? inflateRawSync(data) : data).toString("utf8");
+      return (zip.readUInt16LE(p + 10) === 8 ? await inflate(data) : data).toString("utf8");
     }
     p += 46 + nameLen + zip.readUInt16LE(p + 30) + zip.readUInt16LE(p + 32);
   }
@@ -72,15 +75,48 @@ export function parseCsv(text: string): Array<Record<string, string>> {
   });
 }
 
+const zipLoaders = new Map<string, () => Promise<Buffer>>();
+
+/** One shared, cached copy of each network's GTFS zip. */
+export function getGtfsZip(slug: string): Promise<Buffer> {
+  let loader = zipLoaders.get(slug);
+  if (!loader) {
+    loader = cached(() => download(`https://maps.reclaim.city/gtfs/${slug}.zip`));
+    zipLoaders.set(slug, loader);
+  }
+  return loader();
+}
+
+/**
+ * Visit each data row of a large CSV (simple, unquoted columns), pausing
+ * regularly so live requests are still answered while it is being read.
+ */
+export async function eachRow(
+  text: string,
+  columns: string[],
+  visit: (values: string[]) => void,
+): Promise<void> {
+  let pos = text.indexOf("\n");
+  const head = text.slice(0, pos).replace(/^\uFEFF/, "").trim().split(",");
+  const picks = columns.map((c) => head.indexOf(c));
+  for (let n = 1; pos >= 0; n++) {
+    const next = text.indexOf("\n", pos + 1);
+    const cells = text.slice(pos + 1, next < 0 ? undefined : next).split(",");
+    pos = next;
+    if (cells.length >= head.length - 1) visit(picks.map((i) => cells[i] ?? ""));
+    if (n % 20_000 === 0) await new Promise((resolve) => setImmediate(resolve));
+  }
+}
+
 const routeNameLoaders = new Map<string, () => Promise<Map<string, string>>>();
 
 export function getGtfsRouteNames(slug: string): Promise<Map<string, string>> {
   let loader = routeNameLoaders.get(slug);
   if (!loader) {
     loader = cached(async () => {
-      const zip = await download(`https://maps.reclaim.city/gtfs/${slug}.zip`);
+      const zip = await getGtfsZip(slug);
       return new Map(
-        parseCsv(unzipEntry(zip, "routes.txt")).map((r) => [r.route_id, r.route_short_name]),
+        parseCsv(await unzipEntry(zip, "routes.txt")).map((r) => [r.route_id, r.route_short_name]),
       );
     });
     routeNameLoaders.set(slug, loader);
@@ -95,51 +131,43 @@ const toMin = (t: string) => {
   return h * 60 + m;
 };
 
-const zipLoaders = new Map<string, () => Promise<Buffer>>();
+let routeQueue: Promise<unknown> = Promise.resolve();
+
+/** One lookup at a time, so large files are never unpacked in parallel. */
+export function getGtfsRoute(slug: string, code: string) {
+  const result = routeQueue.then(() => readGtfsRoute(slug, code));
+  routeQueue = result.catch(() => null);
+  return result;
+}
 
 /**
  * Stops for one public route number, read on demand from the GTFS zip. The
  * statewide stop_times.txt is too large to index in memory, so it is scanned.
  */
-export async function getGtfsRoute(slug: string, code: string) {
-  let loader = zipLoaders.get(slug);
-  if (!loader) {
-    loader = cached(() => download(`https://maps.reclaim.city/gtfs/${slug}.zip`));
-    zipLoaders.set(slug, loader);
-  }
-  const zip = await loader();
+async function readGtfsRoute(slug: string, code: string) {
+  const zip = await getGtfsZip(slug);
   const routeIds = new Set(
-    parseCsv(unzipEntry(zip, "routes.txt"))
+    parseCsv(await unzipEntry(zip, "routes.txt"))
       .filter((r) => r.route_short_name.toUpperCase() === code.toUpperCase())
       .map((r) => r.route_id),
   );
   if (routeIds.size === 0) return null;
 
   const trips = new Map(
-    parseCsv(unzipEntry(zip, "trips.txt"))
+    parseCsv(await unzipEntry(zip, "trips.txt"))
       .filter((t) => routeIds.has(t.route_id))
       .map((t) => [t.trip_id, t]),
   );
   const calls = new Map<string, Array<{ id: string; min: number; seq: number }>>();
-  const text = unzipEntry(zip, "stop_times.txt");
-  let pos = text.indexOf("\n");
-  const head = text.slice(0, pos).replace(/^\uFEFF/, "").trim().split(",");
-  const [tripCol, depCol, stopCol, seqCol] = [
-    "trip_id",
-    "departure_time",
-    "stop_id",
-    "stop_sequence",
-  ].map((h) => head.indexOf(h));
-  while (pos >= 0) {
-    const next = text.indexOf("\n", pos + 1);
-    const cells = text.slice(pos + 1, next < 0 ? undefined : next).split(",");
-    pos = next;
-    if (!trips.has(cells[tripCol])) continue;
-    if (!calls.has(cells[tripCol])) calls.set(cells[tripCol], []);
-    calls
-      .get(cells[tripCol])!
-      .push({ id: cells[stopCol], min: toMin(cells[depCol]), seq: Number(cells[seqCol]) });
-  }
+  await eachRow(
+    await unzipEntry(zip, "stop_times.txt"),
+    ["trip_id", "departure_time", "stop_id", "stop_sequence"],
+    ([tripId, departure, stopId, seq]) => {
+      if (!trips.has(tripId)) return;
+      if (!calls.has(tripId)) calls.set(tripId, []);
+      calls.get(tripId)!.push({ id: stopId, min: toMin(departure), seq: Number(seq) });
+    },
+  );
 
   // One direction per route variant and direction: its longest trip.
   const best = new Map<string, string>();
@@ -149,7 +177,7 @@ export async function getGtfsRoute(slug: string, code: string) {
     if (list.length > (calls.get(best.get(key) ?? "")?.length ?? 0)) best.set(key, tripId);
   }
   const stops = new Map(
-    parseCsv(unzipEntry(zip, "stops.txt")).map((s) => [s.stop_id, s]),
+    parseCsv(await unzipEntry(zip, "stops.txt")).map((s) => [s.stop_id, s]),
   );
   const directions = [...best.values()].map((tripId) => {
     const list = calls.get(tripId)!.sort((a, b) => a.seq - b.seq);

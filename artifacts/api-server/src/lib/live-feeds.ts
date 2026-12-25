@@ -732,6 +732,7 @@ const routeStopsCache = new Map<
   string,
   { payload: RawRoutePayload; fetchedAtMs: number }
 >();
+const missingRoutes = new Map<string, number>();
 const inflightRouteRequests = new Map<string, Promise<RawRoutePayload | null>>();
 
 const BUS_LOOKUP_TTL_MS = 15_000;
@@ -829,12 +830,24 @@ async function fetchRouteSchedule(
     return cached.payload;
   }
 
+  if (Date.now() - (missingRoutes.get(key) ?? 0) < 5 * 60_000) return null;
+
   const inflight = inflightRouteRequests.get(key);
   if (inflight) return inflight;
 
   const url = `https://api.reclaim.city/transit/v1/route?system=${encodeURIComponent(system)}&route=${encodeURIComponent(routeCode)}`;
   const promise = fetchJsonWithTimeout<RawRoutePayload>(url, 8_000)
     .then(async (payload) => {
+      // AMTS lists each direction separately ("53-U", "53-D"); buses are labelled "53".
+      if (!payload?.directions?.length && system === "amts") {
+        const sides = await Promise.all(
+          ["U", "D"].map((side) =>
+            fetchJsonWithTimeout<RawRoutePayload>(`${url}-${side}`, 8_000),
+          ),
+        );
+        const directions = sides.flatMap((s) => s?.directions ?? []);
+        payload = directions.length ? { route: routeCode, directions } : null;
+      }
       if (!payload?.directions?.length && ["tgsrtc", "apsrtc"].includes(system)) {
         payload = await getGtfsRoute(system, routeCode).catch((err) => {
           logger.warn({ err, system, routeCode }, "GTFS route fallback failed");
@@ -850,6 +863,7 @@ async function fetchRouteSchedule(
         );
         return payload;
       }
+      setBoundedCache(missingRoutes, key, Date.now(), MAX_ROUTE_CACHE_ENTRIES);
       return null;
     })
     .finally(() => {

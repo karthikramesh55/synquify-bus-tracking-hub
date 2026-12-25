@@ -1041,12 +1041,12 @@ export default function MapPage() {
                   selected: isSelected,
                   hovered: false,
                   facingLeft: target.facingLeft,
-                  rolling: true,
+                  rolling: bus.status === "moving",
                 }),
               );
               markerIconKeyRef.current.set(
                 bus.id,
-                `${bus.route}|${bus.status}|${isSelected ? 1 : 0}|0|${target.facingLeft ? 1 : 0}|1`,
+                `${bus.route}|${bus.status}|${isSelected ? 1 : 0}|0|${target.facingLeft ? 1 : 0}|${bus.status === "moving" ? 1 : 0}`,
               );
             }
           } else {

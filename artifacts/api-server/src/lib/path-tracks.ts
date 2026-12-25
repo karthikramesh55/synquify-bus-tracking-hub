@@ -3,7 +3,7 @@
  * placed on its GTFS route shape and projected forward at its reported speed, in
  * the same 5-second-step format the route-tracked cities use. Estimates only.
  */
-import { download, parseCsv, unzipEntry } from "./gtfs-static";
+import { eachRow, getGtfsZip, parseCsv, unzipEntry } from "./gtfs-static";
 import { logger } from "./logger";
 
 const GTFS_ZIPS: Record<string, string> = {
@@ -24,9 +24,9 @@ interface Geometry {
 }
 
 async function load(slug: string): Promise<Geometry> {
-  const zip = await download(`https://maps.reclaim.city/gtfs/${slug}.zip`);
+  const zip = await getGtfsZip(slug);
   const routeName = new Map(
-    parseCsv(unzipEntry(zip, "routes.txt")).map((r) => [
+    parseCsv(await unzipEntry(zip, "routes.txt")).map((r) => [
       r.route_id,
       // Match the public labels: AMTS "51T-D-TL" is shown as "51T".
       r.route_short_name.replace(/-(U|D)(-[A-Z0-9]{1,4})?$/i, "").trim().toUpperCase(),
@@ -34,7 +34,7 @@ async function load(slug: string): Promise<Geometry> {
   );
   const tripShape = new Map<string, string>();
   const routeShapes = new Map<string, Set<string>>();
-  for (const t of parseCsv(unzipEntry(zip, "trips.txt"))) {
+  for (const t of parseCsv(await unzipEntry(zip, "trips.txt"))) {
     if (!t.shape_id) continue;
     tripShape.set(t.trip_id, t.shape_id);
     const name = routeName.get(t.route_id) ?? "";
@@ -42,31 +42,25 @@ async function load(slug: string): Promise<Geometry> {
     routeShapes.get(name)!.add(t.shape_id);
   }
 
-  // shapes.txt is large, so scan it line by line (points are grouped and ordered).
+  // shapes.txt is large, so scan it row by row (points are grouped and ordered).
   const shapes = new Map<string, Float32Array>();
-  const text = unzipEntry(zip, "shapes.txt");
-  let pos = text.indexOf("\n");
-  const head = text.slice(0, pos).replace(/^\uFEFF/, "").trim().split(",");
-  const idCol = head.indexOf("shape_id");
-  const latCol = head.indexOf("shape_pt_lat");
-  const lngCol = head.indexOf("shape_pt_lon");
   let id = "";
   let pts: number[] = [];
   const flush = () => {
     if (pts.length >= 4) shapes.set(id, Float32Array.from(pts));
     pts = [];
   };
-  while (pos >= 0) {
-    const next = text.indexOf("\n", pos + 1);
-    const cells = text.slice(pos + 1, next < 0 ? undefined : next).split(",");
-    pos = next;
-    if (cells.length < 3) continue;
-    if (cells[idCol] !== id) {
-      flush();
-      id = cells[idCol];
-    }
-    pts.push(Number(cells[latCol]), Number(cells[lngCol]));
-  }
+  await eachRow(
+    await unzipEntry(zip, "shapes.txt"),
+    ["shape_id", "shape_pt_lat", "shape_pt_lon"],
+    ([shapeId, lat, lng]) => {
+      if (shapeId !== id) {
+        flush();
+        id = shapeId;
+      }
+      pts.push(Number(lat), Number(lng));
+    },
+  );
   flush();
   return { shapes, tripShape, routeShapes };
 }
