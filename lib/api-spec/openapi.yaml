@@ -52,7 +52,7 @@ paths:
         - name: city
           in: query
           required: false
-          description: City identifier (chennai, bengaluru, delhi, mumbai, pune, ahmedabad)
+          description: City identifier (chennai, bengaluru, delhi, mumbai, ahmedabad, telangana, andhra, odisha, haryana, chandigarh, gurugram)
           schema:
             type: string
         - name: route

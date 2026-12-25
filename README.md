@@ -12,7 +12,6 @@
 | Bengaluru | BMTC | Yes | Yes |
 | Delhi | DTC & Cluster | Yes | Yes |
 | Mumbai | BEST & MMR | Yes | Yes |
-| Pune | PMPML | **Not live** (feed stopped updating on 14 December 2026) | Unavailable while not live |
 | Ahmedabad | AMTS | Yes | Yes |
 | Telangana (including Hyderabad) | TGSRTC | Yes | Yes |
 | Andhra Pradesh | APSRTC | Yes | Yes |
@@ -21,7 +20,7 @@
 | Chandigarh | CTU Tricity | Yes | Yes |
 | Gurugram | GMCBL | Yes | Some buses missing |
 
-Feed availability changes over time. A feed that is more than 15 minutes old is not shown as live, for Pune, Ahmedabad and the six state and regional additions.
+Feed availability changes over time. A feed that is more than 15 minutes old is not shown as live, for Ahmedabad and the six state and regional additions.
 
 ---
 
@@ -72,7 +71,7 @@ A **pnpm TypeScript monorepo**:
 
 ## API endpoints
 
-All take `?city=` where relevant (`chennai`, `bengaluru`, `delhi`, `mumbai`, `pune`, `ahmedabad`, `telangana`, `andhra`, `odisha`, `haryana`, `chandigarh`, `gurugram`).
+All take `?city=` where relevant (`chennai`, `bengaluru`, `delhi`, `mumbai`, `ahmedabad`, `telangana`, `andhra`, `odisha`, `haryana`, `chandigarh`, `gurugram`).
 
 | Endpoint | Purpose |
 | :--- | :--- |

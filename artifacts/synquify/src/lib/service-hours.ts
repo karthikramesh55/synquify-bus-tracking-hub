@@ -64,7 +64,6 @@ function makeWeekSchedule(
  * - Bengaluru (BMTC):    Mon–Sat 5:00 AM – 10:30 PM | Sun 5:30 AM – 10:00 PM
  * - Delhi (DTC/Cluster): Mon–Sat 5:00 AM – 11:30 PM | Sun 5:30 AM – 11:00 PM
  * - Mumbai (BEST & MMR): Mon–Sat 5:00 AM – 12:30 AM | Sun 5:30 AM – 12:00 AM
- * - Pune (PMPML):        Mon–Sat 5:00 AM – 11:00 PM | Sun 5:30 AM – 10:30 PM
  * - Ahmedabad (AMTS):    Mon–Sat 5:30 AM – 11:00 PM | Sun 6:00 AM – 10:30 PM
  */
 export const CITY_SERVICE_SCHEDULES: Record<string, CityServiceSchedule> = {
@@ -111,17 +110,6 @@ export const CITY_SERVICE_SCHEDULES: Record<string, CityServiceSchedule> = {
       { startMin: 5 * 60 + 30, endMin: 24 * 60 },      // Sun:     5:30 AM – 12:00 AM
     ),
     nightNote: "Sparse BEST late-night routes may still appear on live GPS.",
-  },
-  pune: {
-    cityId: "pune",
-    cityName: "Pune",
-    operator: "PMPML",
-    days: makeWeekSchedule(
-      { startMin: 5 * 60, endMin: 23 * 60 },           // Mon–Fri: 5:00 AM – 11:00 PM
-      { startMin: 5 * 60, endMin: 23 * 60 },           // Sat:     5:00 AM – 11:00 PM
-      { startMin: 5 * 60 + 30, endMin: 22 * 60 + 30 }, // Sun:     5:30 AM – 10:30 PM
-    ),
-    nightNote: "Limited PMPML night buses on select corridors may still run.",
   },
   chandigarh: {
     cityId: "chandigarh",

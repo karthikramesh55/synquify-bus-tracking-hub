@@ -75,18 +75,6 @@ export const LIVE_CITIES: readonly LiveCityConfig[] = [
     hasLiveNow: true,
   },
   {
-    id: "pune",
-    slug: "pune",
-    name: "Pune",
-    operator: "PMPML",
-    state: "Maharashtra",
-    centerLat: 18.5204,
-    centerLng: 73.8567,
-    defaultZoom: 13,
-    feedProvider: "Reclaim City GTFS-RT",
-    hasLiveNow: false,
-  },
-  {
     id: "ahmedabad",
     slug: "amts",
     name: "Ahmedabad",
@@ -542,7 +530,7 @@ function normalizeGtfsEntities(
   return { buses: out, snapshotEpochSec: refSec, stepSec: 5 };
 }
 
-/** True when a GTFS-RT fallback feed has stopped updating (e.g. Pune). */
+/** True when a GTFS-RT fallback feed has stopped updating. */
 function isFeedOutdated(cityId: string, feed: CachedCityFeed | null): boolean {
   if (!feed || LIVE_CITY_MAP.get(cityId)?.hasLiveNow) return false;
   return Date.now() / 1000 - feed.snapshotEpochSec > 900;
