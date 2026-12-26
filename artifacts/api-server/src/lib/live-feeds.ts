@@ -206,7 +206,9 @@ export interface CachedCityFeed {
 // - Fresh for 15s (each live/now.json snapshot carries 30s of exact road waypoints)
 // - Stale-usable up to 180s while a single background refresh coalesces all traffic
 const SOFT_TTL_MS = 15_000;
-const HARD_TTL_MS = 180_000;
+// Old positions are served (with their true age) while a slow source catches up.
+const HARD_TTL_MS = 10 * 60_000;
+const FEED_TIMEOUT_MS = 35_000;
 const feedCache = new Map<string, CachedCityFeed>();
 const inflightRequests = new Map<string, Promise<CachedCityFeed>>();
 
@@ -249,7 +251,7 @@ async function getCityRouteNameMap(city: LiveCityConfig): Promise<Map<string, st
       const planUrl = `https://maps.reclaim.city/${city.slug}/data/plan.json`;
       const plan = await fetchJsonWithTimeout<{ pats?: Array<[string, string, ...unknown[]]> }>(
         planUrl,
-        10_000,
+        30_000,
       );
       if (plan && Array.isArray(plan.pats)) {
         for (const pat of plan.pats) {
@@ -301,7 +303,9 @@ async function getCityRouteNameMap(city: LiveCityConfig): Promise<Map<string, st
       if (cached) return cached.map;
     }
 
-    routeNameMapCache.set(city.id, { map, fetchedAtMs: Date.now() });
+    // An empty map means the download failed, so try again in a minute.
+    const fetchedAtMs = map.size ? Date.now() : Date.now() - ROUTE_MAP_TTL_MS + 60_000;
+    routeNameMapCache.set(city.id, { map, fetchedAtMs });
     return map;
   })().finally(() => {
     routeNameMapInflight.delete(city.id);
@@ -521,7 +525,7 @@ export async function getCityLiveFeed(cityId: string): Promise<CachedCityFeed> {
 
     const promise = (async () => {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 12_000);
+      const timer = setTimeout(() => controller.abort(), FEED_TIMEOUT_MS);
       try {
         const url = city.hasLiveNow
           ? `https://maps.reclaim.city/${city.slug}/live/now.json`
@@ -648,7 +652,11 @@ export async function getCityLiveFeed(cityId: string): Promise<CachedCityFeed> {
   // Serve stale immediately while ONE background refresh updates the cache (zero thundering herd)
   if (cached && now - cached.fetchedAtMs < HARD_TTL_MS) {
     void startRefresh().catch(() => {});
-    return cached;
+    const ageSec = Math.round((now - cached.fetchedAtMs) / 1000);
+    return {
+      ...cached,
+      buses: cached.buses.map((b) => ({ ...b, updatedSecondsAgo: b.updatedSecondsAgo + ageSec })),
+    };
   }
 
   return startRefresh();
@@ -1292,7 +1300,8 @@ export async function searchCityStops(
 
   const items = Array.from(byName.values()).slice(0, 10);
 
-  setBoundedCache(stopSearchCache, key, { items, fetchedAtMs: Date.now() }, 600);
+  // Don't remember a failed lookup as "no such stop".
+  if (payload) setBoundedCache(stopSearchCache, key, { items, fetchedAtMs: Date.now() }, 600);
   return items;
 }
 

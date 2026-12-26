@@ -406,7 +406,7 @@ export default function RoutesPage() {
 
       {routesQuery.isError && (
         <div className="mt-6 flex items-center gap-3 border border-foreground p-4 text-sm">
-          Couldn't reach live feed for {activeCity?.name}.{" "}
+          Our live data source isn't responding for {activeCity?.name} right now.{" "}
           <button
             onClick={() => routesQuery.refetch()}
             className="font-semibold underline"
@@ -414,6 +414,12 @@ export default function RoutesPage() {
             Retry
           </button>
         </div>
+      )}
+
+      {!selectedStop && routesQuery.isLoading && (
+        <p className="mt-4 text-[13px] text-muted-foreground" role="status">
+          Fetching live routes. The data source can be slow, so this may take up to a minute.
+        </p>
       )}
 
       {!selectedStop && (
